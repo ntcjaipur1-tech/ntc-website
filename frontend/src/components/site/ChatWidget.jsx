@@ -88,11 +88,11 @@ export const ChatWidget = () => {
   return (
     <>
       <button data-testid="ai-assistant-toggle-button" onClick={() => setOpen(!open)} aria-label="Open NTC Assist"
-        className="fixed bottom-[88px] right-5 md:bottom-[96px] md:right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full text-white border border-[rgba(92,200,240,0.4)] bg-gradient-to-br from-[#1e5bd8] to-[#8a5bb0] shadow-[0_10px_30px_rgba(30,91,216,0.4)] transition-transform duration-300 hover:scale-110">
+        className="fixed bottom-[72px] right-3 md:bottom-[96px] md:right-6 z-50 flex h-12 w-12 md:h-14 md:w-14 items-center justify-center rounded-full text-white border border-[rgba(92,200,240,0.4)] bg-gradient-to-br from-[#1e5bd8] to-[#8a5bb0] shadow-[0_10px_30px_rgba(30,91,216,0.4)] transition-transform duration-300 hover:scale-110">
         {open ? <X className="h-6 w-6" /> : <Bot className="h-6 w-6" />}
       </button>
       {open && (
-        <div data-testid="ai-assistant-panel" className="fixed z-50 bottom-[160px] right-3 left-3 sm:left-auto sm:right-6 sm:w-[400px] h-[min(560px,calc(100vh-190px))] flex flex-col rounded-2xl glass !bg-[#081230]/95 overflow-hidden">
+        <div data-testid="ai-assistant-panel" className="fixed z-50 bottom-[132px] md:bottom-[160px] right-3 left-3 sm:left-auto sm:right-6 sm:w-[400px] h-[min(560px,calc(100vh-190px))] flex flex-col rounded-2xl glass !bg-[#081230]/95 overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-white/5">
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#1e5bd8] to-[#b06fb5]"><Sparkles className="h-4 w-4" /></span>

@@ -13,11 +13,9 @@ export function SiteProvider({ children }) {
   useEffect(() => { localStorage.setItem("ntc_compare", JSON.stringify(compare)); }, [compare]);
 
   const toggleCompare = (p) => {
-    setCompare((list) => {
-      if (list.find((x) => x.slug === p.slug)) return list.filter((x) => x.slug !== p.slug);
-      if (list.length >= 4) { toast.error("You can compare up to 4 products"); return list; }
-      return [...list, { slug: p.slug, name: p.name, image: p.images?.[0] || "" }];
-    });
+    const exists = compare.some((x) => x.slug === p.slug);
+    if (!exists && compare.length >= 4) { toast.error("You can compare up to 4 products"); return; }
+    setCompare((list) => (exists ? list.filter((x) => x.slug !== p.slug) : [...list, { slug: p.slug, name: p.name, image: p.images?.[0] || "" }]));
   };
   const inCompare = (slug) => compare.some((x) => x.slug === slug);
   const clearCompare = () => setCompare([]);

@@ -1,18 +1,22 @@
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { createContext, useContext, useState, useCallback, useRef } from "react";
 import { api } from "@/lib/api";
 
 const AuthCtx = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const checked = useRef(false);
 
-  useEffect(() => {
+  const ensure = useCallback(() => {
+    if (checked.current) return;
+    checked.current = true;
     api.get("/auth/me").then((r) => setUser(r.data)).catch(() => setUser(false));
   }, []);
 
   const login = useCallback(async (email, password) => {
     const { data } = await api.post("/auth/login", { email, password });
     localStorage.setItem("ntc_token", data.access_token);
+    checked.current = true;
     setUser(data);
     return data;
   }, []);
@@ -23,7 +27,7 @@ export function AuthProvider({ children }) {
     setUser(false);
   }, []);
 
-  return <AuthCtx.Provider value={{ user, login, logout }}>{children}</AuthCtx.Provider>;
+  return <AuthCtx.Provider value={{ user, login, logout, ensure }}>{children}</AuthCtx.Provider>;
 }
 
 export const useAuth = () => useContext(AuthCtx);

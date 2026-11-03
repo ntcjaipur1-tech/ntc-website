@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, NavLink, Outlet, Link } from "react-router-dom";
 import { LayoutDashboard, Package, Tags, Inbox, Users, LogOut, Loader2, Menu, ExternalLink } from "lucide-react";
 import { useAuth } from "@/lib/auth";
@@ -13,8 +13,9 @@ const NAV = [
 ];
 
 export default function AdminLayout() {
-  const { user, logout } = useAuth();
+  const { user, logout, ensure } = useAuth();
   const [open, setOpen] = useState(false);
+  useEffect(() => { ensure(); }, [ensure]);
   if (user === null) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-[color:var(--ntc-sky)]" /></div>;
   if (!user) return <Navigate to="/admin/login" replace />;
 

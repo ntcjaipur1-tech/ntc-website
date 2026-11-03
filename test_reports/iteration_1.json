@@ -1,0 +1,51 @@
+{
+  "summary": "Full backend (23 pytest cases) and frontend E2E (Playwright, desktop 1920 + mobile 390) testing of the NTC industrial automation site. Catalogue APIs, filters, facets, compare, related, inquiries (+ email alert 202 via Emergent email), admin auth/CRUD/uploads/analytics/leads and the Claude SSE chat all work. Frontend home, catalogue filters, compare, product page 3D viewer (all toolbar buttons, drag, fullscreen, photo mode, wireframe), tabs, quote dialog, WhatsApp links (product + floating, reset to default off product page), AI chat streaming + Send inquiry tab, admin login/dashboard/products/categories/brands/quotations/leads/logout and mobile layout all work. 2 backend defects found: brute-force lockout does not work behind the ingress, and inquiry refs can repeat.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/auth/login", "issue": "Brute-force lockout does not work in deployed env. The lockout key is f'{request.client.host}:{email}', and request.client.host is the ingress pod IP, which changes between requests (seen in DB: 10.66.0.11 count 4 and 10.66.5.130 count 2 for the same email). So 6+ wrong passwords never return 429. Fix: key by email only, or use the first IP in X-Forwarded-For plus email. Also, once locked_until expires the count is never reset, so one more failure locks the account again right away. Reset count when the lock expires.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "POST /api/inquiries", "issue": "ref = count_documents()+1, so refs repeat after any inquiry is deleted, and concurrent submits can also get the same ref. Reproduced: created r2=NTC-2611-0003, deleted the earlier r1, and the next one also got NTC-2611-0003. Fix: use an atomic counter (find_one_and_update $inc on a counters collection) and add a unique index on ref."},
+      {"endpoint": "CORS middleware", "issue": "allow_origin_regex='.*' with allow_credentials=True echoes any Origin (https://evil.example.com got ACAO plus credentials=true). Cookies are SameSite=None, so any site can make credentialed admin calls. Use explicit origins from the CORS_ORIGINS env var, which already exists."},
+      {"endpoint": "POST /api/chat", "issue": "Public, unauthenticated, no rate limit, and each call sends up to 60KB of catalogue context to Claude Opus. This is a credit-drain risk. Add per-IP/session rate limiting."},
+      {"endpoint": "DELETE /api/admin/inquiries/{id}", "issue": "Returns 200 {ok:true} even when the id does not exist. It should return 404 like the other delete endpoints."},
+      {"endpoint": "GET /api/files/{path}", "issue": "If the object-store GET fails, raise_for_status surfaces as an unhandled 500. Catch it and return 404/502."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Every public page load", "issue": "AuthProvider calls GET /api/auth/me on every public page, so anonymous visitors get 2 console 401 errors per page. Only call it under /admin routes.", "affected_selectors": []}
+    ],
+    "design_issues": [
+      {"screen": "Mobile 390px product page", "issues": ["The floating WhatsApp + AI buttons (fixed bottom-right, 56px) cover the right edge of the product WhatsApp CTA and other content. Consider adding bottom padding to the page or shrinking the buttons on mobile."]},
+      {"screen": "Admin pages", "issues": ["The floating WhatsApp button also shows on admin pages, where it is not useful."]},
+      {"screen": "Catalogue spec filters / Admin editor selects", "issues": ["These use the native browser <select> instead of the shadcn Select. This is inconsistent with the premium dark theme (native dropdown popup styling)."]},
+      {"screen": "Hero headline", "issues": ["textContent of hero-headline is 'PoweringIndustriesThroughIntelligentAutomation' with no spaces between the word spans. Screen readers and SEO see one run-on word. Add aria-label or real spaces."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_ntc_api.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Fix the login brute-force lockout key so it does not depend on the ingress pod IP (use email or X-Forwarded-For), and reset count after the lock expires",
+    "Make the inquiry ref generation atomic and unique (counter collection + unique index)",
+    "Restrict CORS to explicit origins from CORS_ORIGINS when allow_credentials=True",
+    "Add rate limiting to /api/chat",
+    "Skip /api/auth/me on public pages",
+    "Hide the floating WhatsApp button on /admin, and make sure the floating buttons do not cover CTAs on mobile"
+  ],
+  "critical_code_review_comments": [
+    "server.py is 732 lines; split it into routers (auth, catalogue, admin, chat)",
+    "toggleCompare calls toast.error inside the setState updater. Under StrictMode the updater runs twice, so the toast can fire twice. Move the side effect out of the updater.",
+    "The analytics endpoint loads every inquiry and 14 days of events into memory; use aggregation pipelines",
+    "ProductIn has no min_length on name, and category is not validated against existing categories on the backend (only the frontend checks it)",
+    "The admin inquiry Detail del() has no try/catch or error toast"
+  ],
+  "updated_files": ["/app/backend/tests/test_ntc_api.py"],
+  "success_rate": {"backend": "91% (21/23; failures = lockout, duplicate ref)", "frontend": "100% of tested flows"},
+  "test_credentials": "admin@ntcjaipur.com / NTC@Admin2026 (from /app/memory/test_credentials.md). Works. The password hash is bcrypt, and the httpOnly secure SameSite=None cookies are set.",
+  "seed_data_creation": "None kept. All TEST_ inquiries, categories, brands and products created during testing were deleted by id. The remaining data is TEST Compact PLC, TEST Brand, 12 categories, and the inquiry NTC-2611-0001 (QA Tester, created by the main agent).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=<url> pytest tests/test_ntc_api.py. test_bruteforce_lockout and test_ref_uniqueness_after_delete should pass once the fixes are in. The chat test costs one LLM call. Category testids use plural kinds: admin-add-categories-button, categories-name-input, admin-categories-row-{slug}. Admin row refetch after save can take >1.5s, so wait about 3s before asserting row text.",
+  "rca of the issue": "Lockout: the Kubernetes ingress forwards requests from several pod IPs, so request.client.host is not stable per user, and the attempt counter is split across identifiers that never reach 5. Duplicate ref: count-based numbering is not monotonic once documents are deleted."
+}

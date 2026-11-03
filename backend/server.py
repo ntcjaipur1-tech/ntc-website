@@ -21,7 +21,7 @@ from fastapi import FastAPI, APIRouter, Query, Request, Response, HTTPException,
 from fastapi.responses import StreamingResponse
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
-from pymongo import ASCENDING, DESCENDING, IndexModel
+from pymongo import ASCENDING, DESCENDING, IndexModel, ReturnDocument
 from pydantic import BaseModel, Field, EmailStr
 
 from storage import init_storage, put_object, get_object, APP_NAME
@@ -44,7 +44,7 @@ INDEXES = {
         IndexModel([("brand", ASCENDING)], name="brand"),
         IndexModel([("created_at", DESCENDING)], name="created_desc"),
     ],
-    "inquiries": [IndexModel([("created_at", DESCENDING)], name="created_desc"), IndexModel([("status", ASCENDING)], name="status")],
+    "inquiries": [IndexModel([("ref", ASCENDING)], name="ref", unique=True), IndexModel([("created_at", DESCENDING)], name="created_desc"), IndexModel([("status", ASCENDING)], name="status")],
     "files": [IndexModel([("storage_path", ASCENDING)], name="storage_path")],
     "events": [IndexModel([("created_at", DESCENDING)], name="created_desc"), IndexModel([("product_slug", ASCENDING)], name="product_slug")],
     "chat_messages": [IndexModel([("session_id", ASCENDING), ("created_at", ASCENDING)], name="session_created")],
@@ -123,10 +123,14 @@ class LoginIn(BaseModel):
 @api.post("/auth/login")
 async def login(body: LoginIn, request: Request, response: Response):
     email = body.email.lower()
-    ident = f"{request.client.host if request.client else 'x'}:{email}"
+    fwd = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    ident = f"{fwd or (request.client.host if request.client else 'x')}:{email}"
     att = await db.login_attempts.find_one({"identifier": ident})
-    if att and att.get("count", 0) >= 5 and att.get("locked_until", "") > now_iso():
-        raise HTTPException(429, "Too many failed attempts. Try again in 15 minutes.")
+    if att and att.get("locked_until"):
+        if att["locked_until"] > now_iso():
+            raise HTTPException(429, "Too many failed attempts. Try again in 15 minutes.")
+        await db.login_attempts.delete_many({"identifier": ident})
+        att = None
     user = await db.users.find_one({"email": email})
     if not user or not verify_password(body.password, user["password_hash"]):
         count = (att.get("count", 0) if att else 0) + 1
@@ -187,7 +191,7 @@ class DownloadItem(BaseModel):
 
 
 class ProductIn(BaseModel):
-    name: str
+    name: str = Field(min_length=2, max_length=200)
     model: str = ""
     brand: str = ""
     category: str = ""
@@ -261,6 +265,10 @@ DEFAULT_CATEGORIES = [
 
 
 async def seed():
+    if not await db.counters.find_one({"_id": "inquiry_ref"}):
+        refs = await db.inquiries.find({}, {"_id": 0, "ref": 1}).to_list(100000)
+        top = max([int(r["ref"].rsplit("-", 1)[-1]) for r in refs if r.get("ref", "").rsplit("-", 1)[-1].isdigit()] or [0])
+        await db.counters.insert_one({"_id": "inquiry_ref", "seq": top})
     if await db.users.find_one({"email": os.environ["ADMIN_EMAIL"].lower()}) is None:
         await db.users.insert_one({"id": str(uuid.uuid4()), "email": os.environ["ADMIN_EMAIL"].lower(),
                                    "password_hash": hash_password(os.environ["ADMIN_PASSWORD"]),
@@ -377,7 +385,11 @@ async def serve_file(path: str):
     rec = await db.files.find_one({"storage_path": path, "is_deleted": False}, {"_id": 0})
     if not rec:
         raise HTTPException(404, "File not found")
-    data, ctype = await asyncio.to_thread(get_object, path)
+    try:
+        data, ctype = await asyncio.to_thread(get_object, path)
+    except Exception as e:
+        logger.error(f"File fetch failed {path}: {e}")
+        raise HTTPException(502, "File temporarily unavailable")
     headers = {"Cache-Control": "public, max-age=86400"}
     if rec.get("kind") in ("datasheet", "download"):
         headers["Content-Disposition"] = f'inline; filename="{rec.get("original_filename", "file")}"'
@@ -407,9 +419,9 @@ async def notify_owner(inq: dict):
 
 @api.post("/inquiries")
 async def create_inquiry(body: InquiryIn, bg: BackgroundTasks):
-    count = await db.inquiries.count_documents({})
+    counter = await db.counters.find_one_and_update({"_id": "inquiry_ref"}, {"$inc": {"seq": 1}}, upsert=True, return_document=ReturnDocument.AFTER)
     doc = body.model_dump()
-    doc.update({"id": str(uuid.uuid4()), "ref": f"NTC-{datetime.now(timezone.utc):%y%m}-{count + 1:04d}",
+    doc.update({"id": str(uuid.uuid4()), "ref": f"NTC-{datetime.now(timezone.utc):%y%m}-{counter['seq']:04d}",
                 "status": "new", "notes": "", "created_at": now_iso(), "updated_at": now_iso()})
     if body.product_slug:
         p = await db.products.find_one({"slug": body.product_slug}, {"_id": 0, "category": 1})
@@ -441,8 +453,14 @@ async def unique_slug(coll, base: str, exclude_id: str = None) -> str:
         i += 1
 
 
+async def require_category(slug: str):
+    if not await db.categories.find_one({"slug": slug}):
+        raise HTTPException(400, "Invalid category")
+
+
 @api.post("/admin/products")
 async def create_product(body: ProductIn, user=Depends(get_current_admin)):
+    await require_category(body.category)
     doc = await denorm(body.model_dump())
     doc.update({"id": str(uuid.uuid4()), "slug": await unique_slug("products", slugify(f"{body.name} {body.model}")),
                 "created_at": now_iso(), "updated_at": now_iso()})
@@ -456,6 +474,7 @@ async def update_product(pid: str, body: ProductIn, user=Depends(get_current_adm
     existing = await db.products.find_one({"id": pid}, {"_id": 0})
     if not existing:
         raise HTTPException(404, "Product not found")
+    await require_category(body.category)
     doc = await denorm(body.model_dump())
     doc["updated_at"] = now_iso()
     await db.products.update_one({"id": pid}, {"$set": doc})
@@ -589,7 +608,9 @@ async def update_inquiry(iid: str, body: InquiryUpdate, user=Depends(get_current
 
 @api.delete("/admin/inquiries/{iid}")
 async def delete_inquiry(iid: str, user=Depends(get_current_admin)):
-    await db.inquiries.delete_one({"id": iid})
+    r = await db.inquiries.delete_one({"id": iid})
+    if not r.deleted_count:
+        raise HTTPException(404, "Inquiry not found")
     return {"ok": True}
 
 
@@ -675,15 +696,19 @@ VERIFIED CATALOGUE JSON:
 
 
 @api.post("/chat")
-async def chat(body: ChatIn):
+async def chat(body: ChatIn, request: Request):
     from emergentintegrations.llm.chat import LlmChat, UserMessage, TextDelta, StreamDone
 
+    since = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat()
+    ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "")
+    if await db.chat_messages.count_documents({"role": "user", "created_at": {"$gte": since}, "$or": [{"session_id": body.session_id}, {"ip": ip}]}) >= 15:
+        raise HTTPException(429, "Too many messages. Please wait a few minutes or WhatsApp us at +91 96940 95993.")
     history = await db.chat_messages.find({"session_id": body.session_id}, {"_id": 0}).sort("created_at", 1).to_list(40)
     transcript = "\n".join(f"{m['role'].upper()}: {m['content']}" for m in history[-12:])
     system = SYSTEM_PROMPT + await catalogue_context()
     if transcript:
         system += "\n\nCONVERSATION SO FAR:\n" + transcript
-    await db.chat_messages.insert_one({"id": str(uuid.uuid4()), "session_id": body.session_id, "role": "user",
+    await db.chat_messages.insert_one({"id": str(uuid.uuid4()), "session_id": body.session_id, "role": "user", "ip": ip,
                                        "content": body.message, "created_at": now_iso()})
     llm = LlmChat(api_key=os.environ["EMERGENT_LLM_KEY"], session_id=f"{body.session_id}-{uuid.uuid4().hex[:6]}",
                   system_message=system).with_model("anthropic", "claude-opus-5-5")
@@ -710,7 +735,7 @@ async def chat(body: ChatIn):
 
 
 app.include_router(api)
-app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origin_regex=".*", allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=[o.strip() for o in os.environ["CORS_ORIGINS"].split(",")], allow_methods=["*"], allow_headers=["*"])
 
 
 @app.on_event("startup")

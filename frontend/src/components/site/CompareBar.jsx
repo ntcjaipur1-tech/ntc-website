@@ -7,7 +7,7 @@ export const CompareBar = () => {
   const loc = useLocation();
   if (!compare.length || loc.pathname.startsWith("/admin") || loc.pathname === "/compare") return null;
   return (
-    <div data-testid="compare-bar" className="fixed bottom-5 left-3 right-24 md:left-6 md:right-auto md:max-w-xl z-40 glass !bg-[#081230]/95 rounded-2xl px-4 py-3 flex items-center gap-3">
+    <div data-testid="compare-bar" className="fixed bottom-4 left-3 right-[72px] md:left-6 md:right-auto md:max-w-xl z-40 glass !bg-[#081230]/95 rounded-2xl px-4 py-3 flex items-center gap-3">
       <GitCompare className="h-5 w-5 shrink-0 text-[color:var(--ntc-sky)]" />
       <div className="flex flex-1 gap-2 overflow-x-auto scrollbar-thin">
         {compare.map((c) => (

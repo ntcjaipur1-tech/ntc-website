@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { Loader2, Lock } from "lucide-react";
 import { useAuth } from "@/lib/auth";
@@ -6,12 +6,13 @@ import { formatApiError } from "@/lib/api";
 import { Logo } from "@/components/site/Logo";
 
 export default function AdminLogin() {
-  const { user, login } = useAuth();
+  const { user, login, ensure } = useAuth();
   const nav = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  useEffect(() => { ensure(); }, [ensure]);
   if (user) return <Navigate to="/admin" replace />;
 
   const submit = async (e) => {

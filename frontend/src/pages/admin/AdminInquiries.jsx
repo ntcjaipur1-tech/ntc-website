@@ -17,7 +17,10 @@ const Detail = ({ inq, onUpdated, onClose }) => {
   const update = async (body) => {
     try { const { data } = await api.patch(`/admin/inquiries/${inq.id}`, body); onUpdated(data); toast.success("Updated"); } catch (e) { toast.error(formatApiError(e)); }
   };
-  const del = async () => { if (!window.confirm("Delete this inquiry?")) return; await api.delete(`/admin/inquiries/${inq.id}`); onClose(true); };
+  const del = async () => {
+    if (!window.confirm("Delete this inquiry?")) return;
+    try { await api.delete(`/admin/inquiries/${inq.id}`); toast.success("Inquiry deleted"); onClose(true); } catch (e) { toast.error(formatApiError(e)); }
+  };
   const rows = [["Company", inq.company], ["Phone", inq.phone], ["Email", inq.email], ["Location", inq.location], ["Product", inq.product], ["Brand / Model", inq.brand_model], ["Quantity", inq.quantity], ["Technical requirements", inq.technical_requirements], ["Message", inq.message], ["Source", inq.source?.replace(/_/g, " ")], ["Received", fmt(inq.created_at)]];
   return (
     <div data-testid="inquiry-detail" className="space-y-6">

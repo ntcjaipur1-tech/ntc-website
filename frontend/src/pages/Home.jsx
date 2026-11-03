@@ -22,10 +22,10 @@ const Hero = ({ cats }) => (
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="eyebrow mb-6 flex items-center gap-3">
           <span className="h-px w-10 brand-gradient-bar" />NTC · Nityananda Trading Company · Jaipur
         </motion.div>
-        <h1 data-testid="hero-headline" className="text-4xl sm:text-5xl lg:text-7xl font-semibold tracking-tight leading-[1.02] text-white">
+        <h1 data-testid="hero-headline" aria-label={HEADLINE.join(" ")} className="text-4xl sm:text-5xl lg:text-7xl font-semibold tracking-tight leading-[1.02] text-white">
           {HEADLINE.map((w, i) => (
-            <motion.span key={w} initial={{ opacity: 0, y: 40, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ delay: 0.35 + i * 0.14, duration: 0.8, ease: [0.2, 0.7, 0.2, 1] }}
-              className={`inline-block mr-[0.25em] ${i >= 3 ? "brand-gradient-text" : ""}`}>{w}</motion.span>
+            <motion.span key={w} aria-hidden="true" initial={{ opacity: 0, y: 40, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ delay: 0.35 + i * 0.14, duration: 0.8, ease: [0.2, 0.7, 0.2, 1] }}
+              className={`inline-block mr-[0.25em] ${i >= 3 ? "brand-gradient-text" : ""}`}>{w}{" "}</motion.span>
           ))}
         </h1>
         <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.2, duration: 0.8 }} className="mt-8 max-w-2xl text-base md:text-lg text-slate-300 leading-relaxed">
