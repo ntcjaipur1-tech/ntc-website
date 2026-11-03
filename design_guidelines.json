@@ -1,0 +1,118 @@
+{
+  "project_name": "NTC - Nityananda Trading Company",
+  "location": "Jaipur, Rajasthan, India",
+  "app_type": "hybrid_fullstack",
+  "theme": {
+    "mode": "dark",
+    "primary_bg": "#0B0F19",
+    "secondary_bg": "#111827",
+    "card_bg": "rgba(17, 24, 39, 0.75)",
+    "glass_border": "rgba(56, 189, 248, 0.2)",
+    "accent_electric_blue": "#00F0FF",
+    "accent_cyan_glow": "#38BDF8",
+    "accent_brand_navy": "#0A192F",
+    "cta_button_amber": "#F97316",
+    "whatsapp_green": "#25D366",
+    "text_primary": "#F8FAFC",
+    "text_muted": "#94A3B8"
+  },
+  "typography": {
+    "heading_font": "Outfit, Rajdhani, sans-serif",
+    "body_font": "Inter, system-ui, sans-serif",
+    "mono_font": "JetBrains Mono, Menlo, monospace",
+    "h1_hero": "text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white",
+    "h2_section": "text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white",
+    "h3_card": "text-lg sm:text-xl font-semibold text-slate-100",
+    "mono_label": "font-mono text-xs uppercase tracking-widest text-cyan-400"
+  },
+  "general_ui_ux_guidelines": {
+    "file_type_notice": "Project uses JavaScript (.js / .jsx) files in src/",
+    "anti_ai_slop_rules": [
+      "Do NOT use pure #000000 or plain dark gray without cyan/navy tinting",
+      "Do NOT use centered alignment for long text blocks; left-align body copy",
+      "Use 2x-3x internal container padding (p-6 to p-10) to avoid border collisions",
+      "All card containers must have subtle cyan/blue border highlights: border border-slate-800 hover:border-cyan-500/50 transition-all",
+      "Never use full transparent headers; use backdrop-blur-md bg-slate-950/80 border-b border-cyan-900/40",
+      "Include data-testid on every interactive button, filter, input, modal trigger, card, and chat widget element"
+    ],
+    "glassmorphism_recipe": "bg-slate-900/60 backdrop-blur-xl border border-cyan-500/20 shadow-[0_8px_32px_rgba(0,240,255,0.05)] shadow-cyan-950/30",
+    "layout_spacing": "gap-6 md:gap-8, py-16 md:py-24 for marketing sections, max-w-7xl px-4 sm:px-6 lg:px-8 for containers"
+  },
+  "floating_widgets_positioning": {
+    "whatsapp_button": {
+      "position": "fixed bottom-6 right-6 z-50",
+      "color": "bg-[#25D366] text-white hover:bg-[#20ba5a]",
+      "pulse_animation": "relative flex h-14 w-14 items-center justify-center rounded-full shadow-lg hover:scale-105 transition-transform animate-pulse",
+      "data_testid": "whatsapp-floating-button"
+    },
+    "ai_assistant_widget": {
+      "position": "fixed bottom-24 right-6 z-40",
+      "note": "Stacked above WhatsApp button with 80px gap to prevent collision and overlapping",
+      "trigger_style": "flex items-center gap-2 bg-gradient-to-r from-cyan-600 to-blue-600 text-white px-4 py-3 rounded-full shadow-xl hover:shadow-cyan-500/25 transition-all border border-cyan-400/30",
+      "data_testid": "ai-assistant-toggle-button"
+    }
+  },
+  "key_components": {
+    "header": {
+      "nav_links": ["Products", "Categories", "Industries", "About NTC", "Quotations", "Contact", "Admin"],
+      "brand_title": "NTC - Nityananda Trading Co.",
+      "cta_button": "Request Quote",
+      "data_testid": "main-navigation-bar"
+    },
+    "hero_section": {
+      "animated_headline": "Powering Industries Through Intelligent Automation",
+      "subtext": "Jaipur's premier distributor of PLCs, VFDs, HMIs, Servo Drives, Sensors & Industrial Control Machinery.",
+      "cta_primary": "Explore Catalogue",
+      "cta_secondary": "Get Instant Quote",
+      "hero_image_url": "https://images.unsplash.com/photo-1716191299980-a6e8827ba10b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1MDV8MHwxfHNlYXJjaHwyfHxpbmR1c3RyaWFsJTIwYXV0b21hdGlvbiUyMHJvYm90JTIwZmFjdG9yeSUyMGFybSUyMFBMQyUyMFZGRCUyMGNvbnRyb2wlMjBwYW5lbHxlbnwwfHx8fDE3OTM3MjYzNTR8MA&ixlib=rb-4.1.0&q=85"
+    },
+    "3d_product_viewer": {
+      "usage": "Individual product detail pages (LEFT side layout)",
+      "technology": "React Three Fiber / Three.js canvas viewer with procedural 3D metallic PLC/VFD mesh controls or interactive 360 viewer",
+      "controls": "Drag rotate, pinch zoom, light angle toggle, wireframe mode, reset orientation, fullscreen toggle",
+      "fallback": "High-res industrial component photography fallback if webgl context is unavailable",
+      "left_right_ratio": "w-full lg:w-1/2 (LEFT: 3D Canvas viewer, RIGHT: Specs, Overview, Pricing/Quote, Downloads)"
+    },
+    "product_catalogue": {
+      "categories": [
+        "PLCs & Expansion Modules",
+        "Variable Frequency Drives (VFD)",
+        "Human Machine Interfaces (HMI)",
+        "Servo Drives & Motors",
+        "Sensors & Transmitters",
+        "Industrial Relays & Timers",
+        "APFC Controllers",
+        "Pneumatic Cylinders & Solenoid Valves",
+        "Industrial Lighting & Tower Lights",
+        "Heavy Machinery Automation"
+      ],
+      "brands": ["Siemens", "Mitsubishi Electric", "Omron", "Schneider Electric", "Delta", "ABB", "Yaskawa", "Danfoss", "Festool / SMC"],
+      "features": ["Filter by Brand", "Filter by Category", "Specification Range Filter", "Search Bar", "Product Comparison Drawer", "PDF Datasheet Download"]
+    },
+    "b2b_quotation_form": {
+      "fields": ["full_name", "company_name", "phone_number", "email", "location_city", "product_selected", "brand_model", "quantity", "technical_requirements", "message_notes"],
+      "cta": "Submit B2B Quotation Request",
+      "data_testid": "b2b-quote-form"
+    },
+    "admin_dashboard": {
+      "sections": ["Product Management (CRUD)", "Category & Brand Settings", "Datasheet & Image Uploads", "Quotations & Lead Pipeline", "Inquiry Tracker", "Analytics Overview"],
+      "layout": "Dense dark navy dashboard grid with high-contrast data cards, status indicators, and Recharts line/bar analytics"
+    }
+  },
+  "image_urls": {
+    "hero_industrial_automation": "https://images.unsplash.com/photo-1716191299980-a6e8827ba10b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1MDV8MHwxfHNlYXJjaHwyfHxpbmR1c3RyaWFsJTIwYXV0b21hdGlvbiUyMHJvYm90JTIwZmFjdG9yeSUyMGFybSUyMFBMQyUyMFZGRCUyMGNvbnRyb2wlMjBwYW5lbHxlbnwwfHx8fDE3OTM3MjYzNTR8MA&ixlib=rb-4.1.0&q=85",
+    "factory_assembly": "https://images.unsplash.com/photo-1777383975764-bec6f5cabf00?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1MDV8MHwxfHNlYXJjaHw0fHxpbmR1c3RyaWFsJTIwYXV0b21hdGlvbiUyMHJvYm90JTIwZmFjdG9yeSUyMGFybSUyMFBMQyUyMFZGRCUyMGNvbnRyb2wlMjBwYW5lbHxlbnwwfHx8fDE3OTM3MjYzNTR8MA&ixlib=rb-4.1.0&q=85",
+    "control_panel_wiring": "https://images.unsplash.com/photo-1544724569-5f546fd6f2b5?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTF8MHwxfHNlYXJjaHwyfHxjaXJjdWl0JTIwYm9hcmQlMjBlbGVjdHJvbmljcyUyMHNlbnNvciUyMGluZHVzdHJpYWwlMjBjb250cm9sJTIwcGFuZWx8ZW58MHx8fHwxNzkzNzI2MzYwfDA&ixlib=rb-4.1.0&q=85",
+    "circuit_board_sensors": "https://images.unsplash.com/photo-1555664424-778a1e5e1b48?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTF8MHwxfHNlYXJjaHwxfHxjaXJjdWl0JTIwYm9hcmQlMjBlbGVjdHJvbmljcyUyMHNlbnNvciUyMGluZHVzdHJpYWwlMjBjb250cm9sJTIwcGFuZWx8ZW58MHx8fHwxNzkzNzI2MzYwfDA&ixlib=rb-4.1.0&q=85",
+    "control_room_screens": "https://images.unsplash.com/photo-1782945217386-300f33f22069?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjd8MHwxfHNlYXJjaHw0fHxpbmR1c3RyaWFsJTIwZW5naW5lZXIlMjBmYWN0b3J5JTIwY29udHJvbCUyMHJvb20lMjB0ZWNobm9sb2d5fGVufDB8fHx8MTc5MzcyNjM2MXww&ixlib=rb-4.1.0&q=85",
+    "engineer_at_work": "https://images.unsplash.com/photo-1540397990819-5197ccf2608a?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjd8MHwxfHNlYXJjaHwzfHxpbmR1c3RyaWFsJTIwZW5naW5lZXIlMjBmYWN0b3J5JTIwY29udHJvbCUyMHJvb20lMjB0ZWNobm9sb2d5fGVufDB8fHx8MTc5MzcyNjM2MXww&ixlib=rb-4.1.0&q=85"
+  },
+  "instructions_to_main_agent": [
+    "Build the complete frontend in React JS with Tailwind CSS, Framer Motion, and Lucide Icons.",
+    "Implement the 3D Viewer component on product detail pages using @react-three/fiber and @react-three/drei (or custom Three.js canvas fallback if needed) with drag, rotate, lighting, wireframe toggle, and zoom controls.",
+    "Place the WhatsApp green circular button at bottom-right (fixed bottom-6 right-6) with pulse effect.",
+    "Place the AI Assistant chat widget trigger stacked at bottom-24 right-6 so it NEVER overlaps the WhatsApp button.",
+    "Ensure all interactive elements have data-testid attributes for testing.",
+    "Ensure dark navy & electric blue glassmorphism theme with high contrast text for optimal readability."
+  ]
+}

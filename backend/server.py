@@ -1,0 +1,732 @@
+from dotenv import load_dotenv
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).parent
+load_dotenv(ROOT_DIR / ".env")
+
+import os
+import re
+import json
+import uuid
+import asyncio
+import logging
+import secrets
+from contextlib import suppress
+from datetime import datetime, timezone, timedelta
+from typing import List, Optional
+
+import bcrypt
+import jwt
+from fastapi import FastAPI, APIRouter, Query, Request, Response, HTTPException, Depends, UploadFile, File, Form, BackgroundTasks
+from fastapi.responses import StreamingResponse
+from starlette.middleware.cors import CORSMiddleware
+from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo import ASCENDING, DESCENDING, IndexModel
+from pydantic import BaseModel, Field, EmailStr
+
+from storage import init_storage, put_object, get_object, APP_NAME
+from email_service import send_email, inquiry_email_html
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
+logger = logging.getLogger(__name__)
+
+client = AsyncIOMotorClient(os.environ["MONGO_URL"])
+db = client[os.environ["DB_NAME"]]
+
+INDEXES = {
+    "users": [IndexModel([("email", ASCENDING)], name="email", unique=True)],
+    "login_attempts": [IndexModel([("identifier", ASCENDING)], name="identifier")],
+    "categories": [IndexModel([("slug", ASCENDING)], name="slug", unique=True)],
+    "brands": [IndexModel([("slug", ASCENDING)], name="slug", unique=True)],
+    "products": [
+        IndexModel([("slug", ASCENDING)], name="slug", unique=True),
+        IndexModel([("category", ASCENDING)], name="category"),
+        IndexModel([("brand", ASCENDING)], name="brand"),
+        IndexModel([("created_at", DESCENDING)], name="created_desc"),
+    ],
+    "inquiries": [IndexModel([("created_at", DESCENDING)], name="created_desc"), IndexModel([("status", ASCENDING)], name="status")],
+    "files": [IndexModel([("storage_path", ASCENDING)], name="storage_path")],
+    "events": [IndexModel([("created_at", DESCENDING)], name="created_desc"), IndexModel([("product_slug", ASCENDING)], name="product_slug")],
+    "chat_messages": [IndexModel([("session_id", ASCENDING), ("created_at", ASCENDING)], name="session_created")],
+}
+
+
+async def ensure_indexes():
+    for coll, models in INDEXES.items():
+        for m in models:
+            try:
+                await db[coll].create_indexes([m])
+            except Exception as exc:
+                logger.error("ensure_indexes(%s.%s): %s", coll, m.document["name"], exc)
+
+
+app = FastAPI(title="NTC API")
+api = APIRouter(prefix="/api")
+
+
+def now_iso():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def slugify(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-") or uuid.uuid4().hex[:8]
+
+
+# ---------------- Auth ----------------
+JWT_ALG = "HS256"
+
+
+def hash_password(p: str) -> str:
+    return bcrypt.hashpw(p.encode(), bcrypt.gensalt()).decode()
+
+
+def verify_password(p: str, h: str) -> bool:
+    return bcrypt.checkpw(p.encode(), h.encode())
+
+
+def make_token(user_id: str, email: str, kind: str, delta: timedelta) -> str:
+    payload = {"sub": user_id, "email": email, "type": kind, "exp": datetime.now(timezone.utc) + delta}
+    return jwt.encode(payload, os.environ["JWT_SECRET"], algorithm=JWT_ALG)
+
+
+def set_auth_cookies(resp: Response, access: str, refresh: str):
+    resp.set_cookie("access_token", access, httponly=True, secure=True, samesite="none", max_age=8 * 3600, path="/")
+    resp.set_cookie("refresh_token", refresh, httponly=True, secure=True, samesite="none", max_age=7 * 86400, path="/")
+
+
+async def get_current_admin(request: Request) -> dict:
+    token = request.cookies.get("access_token")
+    auth = request.headers.get("Authorization", "")
+    if auth.startswith("Bearer "):
+        token = auth[7:]
+    if not token:
+        raise HTTPException(401, "Not authenticated")
+    try:
+        payload = jwt.decode(token, os.environ["JWT_SECRET"], algorithms=[JWT_ALG])
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(401, "Token expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(401, "Invalid token")
+    if payload.get("type") != "access":
+        raise HTTPException(401, "Invalid token type")
+    user = await db.users.find_one({"id": payload["sub"]}, {"_id": 0, "password_hash": 0})
+    if not user or user.get("role") != "admin":
+        raise HTTPException(401, "User not found")
+    return user
+
+
+class LoginIn(BaseModel):
+    email: EmailStr
+    password: str
+
+
+@api.post("/auth/login")
+async def login(body: LoginIn, request: Request, response: Response):
+    email = body.email.lower()
+    ident = f"{request.client.host if request.client else 'x'}:{email}"
+    att = await db.login_attempts.find_one({"identifier": ident})
+    if att and att.get("count", 0) >= 5 and att.get("locked_until", "") > now_iso():
+        raise HTTPException(429, "Too many failed attempts. Try again in 15 minutes.")
+    user = await db.users.find_one({"email": email})
+    if not user or not verify_password(body.password, user["password_hash"]):
+        count = (att.get("count", 0) if att else 0) + 1
+        upd = {"count": count}
+        if count >= 5:
+            upd["locked_until"] = (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat()
+        await db.login_attempts.update_one({"identifier": ident}, {"$set": upd}, upsert=True)
+        raise HTTPException(401, "Invalid email or password")
+    await db.login_attempts.delete_many({"identifier": ident})
+    access = make_token(user["id"], email, "access", timedelta(hours=8))
+    refresh = make_token(user["id"], email, "refresh", timedelta(days=7))
+    set_auth_cookies(response, access, refresh)
+    return {"id": user["id"], "email": email, "name": user.get("name"), "role": user.get("role"), "access_token": access}
+
+
+@api.post("/auth/logout")
+async def logout(response: Response):
+    response.delete_cookie("access_token", path="/")
+    response.delete_cookie("refresh_token", path="/")
+    return {"ok": True}
+
+
+@api.get("/auth/me")
+async def me(user=Depends(get_current_admin)):
+    return user
+
+
+@api.post("/auth/refresh")
+async def refresh(request: Request, response: Response):
+    token = request.cookies.get("refresh_token")
+    if not token:
+        raise HTTPException(401, "No refresh token")
+    try:
+        payload = jwt.decode(token, os.environ["JWT_SECRET"], algorithms=[JWT_ALG])
+    except jwt.InvalidTokenError:
+        raise HTTPException(401, "Invalid refresh token")
+    if payload.get("type") != "refresh":
+        raise HTTPException(401, "Invalid token type")
+    access = make_token(payload["sub"], payload.get("email", ""), "access", timedelta(hours=8))
+    response.set_cookie("access_token", access, httponly=True, secure=True, samesite="none", max_age=8 * 3600, path="/")
+    return {"access_token": access}
+
+
+# ---------------- Models ----------------
+class SpecItem(BaseModel):
+    key: str
+    value: str
+
+
+class FAQItem(BaseModel):
+    q: str
+    a: str
+
+
+class DownloadItem(BaseModel):
+    label: str
+    path: str
+
+
+class ProductIn(BaseModel):
+    name: str
+    model: str = ""
+    brand: str = ""
+    category: str = ""
+    short_description: str = ""
+    overview: str = ""
+    specs: List[SpecItem] = []
+    features: List[str] = []
+    applications: List[str] = []
+    faqs: List[FAQItem] = []
+    images: List[str] = []
+    model_3d: str = ""
+    viewer_shape: str = "auto"
+    datasheet: str = ""
+    downloads: List[DownloadItem] = []
+    featured: bool = False
+    in_stock: bool = True
+
+
+class CategoryIn(BaseModel):
+    name: str
+    description: str = ""
+    icon: str = "box"
+    image: str = ""
+    order: int = 0
+
+
+class BrandIn(BaseModel):
+    name: str
+    description: str = ""
+    logo: str = ""
+
+
+class InquiryIn(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    company: str = Field(default="", max_length=160)
+    phone: str = Field(min_length=6, max_length=20)
+    email: EmailStr
+    location: str = Field(default="", max_length=120)
+    product: str = Field(default="", max_length=200)
+    product_slug: str = ""
+    brand_model: str = Field(default="", max_length=200)
+    quantity: str = Field(default="", max_length=50)
+    technical_requirements: str = Field(default="", max_length=3000)
+    message: str = Field(default="", max_length=3000)
+    source: str = "quote_form"
+
+
+class InquiryUpdate(BaseModel):
+    status: Optional[str] = None
+    notes: Optional[str] = None
+
+
+INQ_STATUSES = ["new", "contacted", "quoted", "won", "lost"]
+
+
+# ---------------- Seed ----------------
+DEFAULT_CATEGORIES = [
+    ("PLCs", "Programmable logic controllers and expansion modules for machine and process control.", "cpu"),
+    ("VFDs", "Variable frequency drives for precise AC motor speed control and energy savings.", "gauge"),
+    ("HMIs", "Human machine interface touch panels for operator control and visualisation.", "monitor"),
+    ("Servo Drives", "Servo drives and motors for high-precision motion control.", "cog"),
+    ("Sensors", "Proximity, photoelectric, pressure and temperature sensors.", "radar"),
+    ("Relays", "Control, interface and solid state relays for switching.", "toggle-right"),
+    ("APFC Controllers", "Automatic power factor correction controllers and panels.", "zap"),
+    ("Timers", "Digital and analogue timers, counters and time switches.", "timer"),
+    ("Pneumatic Products", "Cylinders, FRL units, fittings and pneumatic accessories.", "wind"),
+    ("Solenoid Valves", "Direct and pilot operated solenoid valves for fluid control.", "git-merge"),
+    ("Industrial Machinery", "Automation-ready industrial machinery and equipment.", "factory"),
+    ("Industrial Lighting", "LED high bays, panel lights, tower lamps and indicators.", "lightbulb"),
+]
+
+
+async def seed():
+    if await db.users.find_one({"email": os.environ["ADMIN_EMAIL"].lower()}) is None:
+        await db.users.insert_one({"id": str(uuid.uuid4()), "email": os.environ["ADMIN_EMAIL"].lower(),
+                                   "password_hash": hash_password(os.environ["ADMIN_PASSWORD"]),
+                                   "name": "NTC Admin", "role": "admin", "created_at": now_iso()})
+    if await db.categories.count_documents({}) == 0:
+        await db.categories.insert_many([
+            {"id": str(uuid.uuid4()), "name": n, "slug": slugify(n), "description": d, "icon": i, "image": "", "order": idx, "created_at": now_iso()}
+            for idx, (n, d, i) in enumerate(DEFAULT_CATEGORIES)])
+
+
+# ---------------- Public catalogue ----------------
+async def category_counts():
+    rows = await db.products.aggregate([{"$group": {"_id": "$category", "n": {"$sum": 1}}}]).to_list(200)
+    return {r["_id"]: r["n"] for r in rows}
+
+
+@api.get("/")
+async def root():
+    return {"message": "NTC API online"}
+
+
+@api.get("/categories")
+async def list_categories():
+    cats = await db.categories.find({}, {"_id": 0}).sort("order", 1).to_list(200)
+    counts = await category_counts()
+    for c in cats:
+        c["product_count"] = counts.get(c["slug"], 0)
+    return cats
+
+
+@api.get("/brands")
+async def list_brands():
+    brands = await db.brands.find({}, {"_id": 0}).sort("name", 1).to_list(500)
+    rows = await db.products.aggregate([{"$group": {"_id": "$brand", "n": {"$sum": 1}}}]).to_list(500)
+    counts = {r["_id"]: r["n"] for r in rows}
+    for b in brands:
+        b["product_count"] = counts.get(b["slug"], 0)
+    return brands
+
+
+@api.get("/products/facets")
+async def product_facets(category: Optional[str] = None):
+    q = {"category": category} if category else {}
+    prods = await db.products.find(q, {"_id": 0, "specs": 1}).to_list(2000)
+    facets = {}
+    for p in prods:
+        for s in p.get("specs", []):
+            k, v = s.get("key", "").strip(), s.get("value", "").strip()
+            if k and v:
+                facets.setdefault(k, set()).add(v)
+    out = [{"key": k, "values": sorted(v)} for k, v in facets.items() if len(v) <= 30]
+    out.sort(key=lambda f: -len(f["values"]))
+    return out[:12]
+
+
+@api.get("/products")
+async def list_products(q: Optional[str] = None, category: Optional[str] = None, brand: Optional[str] = None,
+                        spec: List[str] = Query(default=[]), featured: Optional[bool] = None,
+                        sort: str = "newest", limit: int = Query(60, ge=1, le=200), skip: int = 0):
+    query = {}
+    if category:
+        query["category"] = {"$in": category.split(",")}
+    if brand:
+        query["brand"] = {"$in": brand.split(",")}
+    if featured is not None:
+        query["featured"] = featured
+    if q:
+        rx = {"$regex": re.escape(q), "$options": "i"}
+        query["$or"] = [{"name": rx}, {"model": rx}, {"brand_name": rx}, {"category_name": rx},
+                        {"short_description": rx}, {"specs.value": rx}, {"features": rx}]
+    ands = []
+    for s in spec:
+        if ":" in s:
+            k, v = s.split(":", 1)
+            ands.append({"specs": {"$elemMatch": {"key": k, "value": v}}})
+    if ands:
+        query["$and"] = ands
+    order = {"newest": [("created_at", -1)], "name": [("name", 1)], "brand": [("brand_name", 1), ("name", 1)]}.get(sort, [("created_at", -1)])
+    total = await db.products.count_documents(query)
+    items = await db.products.find(query, {"_id": 0}).sort(order).skip(skip).limit(limit).to_list(limit)
+    return {"total": total, "items": items}
+
+
+@api.get("/products/compare")
+async def compare_products(slugs: str):
+    lst = [s for s in slugs.split(",") if s][:4]
+    items = await db.products.find({"slug": {"$in": lst}}, {"_id": 0}).to_list(4)
+    items.sort(key=lambda p: lst.index(p["slug"]))
+    return items
+
+
+@api.get("/products/{slug}")
+async def get_product(slug: str):
+    p = await db.products.find_one({"slug": slug}, {"_id": 0})
+    if not p:
+        raise HTTPException(404, "Product not found")
+    return p
+
+
+@api.get("/products/{slug}/related")
+async def related_products(slug: str):
+    p = await db.products.find_one({"slug": slug}, {"_id": 0, "category": 1, "brand": 1})
+    if not p:
+        raise HTTPException(404, "Product not found")
+    items = await db.products.find({"slug": {"$ne": slug}, "category": p["category"]}, {"_id": 0}).limit(4).to_list(4)
+    if len(items) < 4:
+        more = await db.products.find({"slug": {"$nin": [slug] + [i["slug"] for i in items]}, "brand": p["brand"]}, {"_id": 0}).limit(4 - len(items)).to_list(4)
+        items += more
+    return items
+
+
+@api.get("/files/{path:path}")
+async def serve_file(path: str):
+    rec = await db.files.find_one({"storage_path": path, "is_deleted": False}, {"_id": 0})
+    if not rec:
+        raise HTTPException(404, "File not found")
+    data, ctype = await asyncio.to_thread(get_object, path)
+    headers = {"Cache-Control": "public, max-age=86400"}
+    if rec.get("kind") in ("datasheet", "download"):
+        headers["Content-Disposition"] = f'inline; filename="{rec.get("original_filename", "file")}"'
+    return Response(content=data, media_type=rec.get("content_type") or ctype, headers=headers)
+
+
+class TrackIn(BaseModel):
+    path: str
+    product_slug: str = ""
+
+
+@api.post("/track")
+async def track(body: TrackIn):
+    await db.events.insert_one({"id": str(uuid.uuid4()), "type": "page_view", "path": body.path[:200],
+                                "product_slug": body.product_slug[:200], "created_at": now_iso()})
+    return {"ok": True}
+
+
+# ---------------- Inquiries ----------------
+async def notify_owner(inq: dict):
+    try:
+        await send_email(to=os.environ["OWNER_EMAIL"], subject=f"New NTC quotation request {inq['ref']} - {inq['name']}",
+                         html=inquiry_email_html(inq))
+    except Exception as e:
+        logger.error(f"Inquiry email failed: {e}")
+
+
+@api.post("/inquiries")
+async def create_inquiry(body: InquiryIn, bg: BackgroundTasks):
+    count = await db.inquiries.count_documents({})
+    doc = body.model_dump()
+    doc.update({"id": str(uuid.uuid4()), "ref": f"NTC-{datetime.now(timezone.utc):%y%m}-{count + 1:04d}",
+                "status": "new", "notes": "", "created_at": now_iso(), "updated_at": now_iso()})
+    if body.product_slug:
+        p = await db.products.find_one({"slug": body.product_slug}, {"_id": 0, "category": 1})
+        doc["category"] = p["category"] if p else ""
+    await db.inquiries.insert_one(doc)
+    doc.pop("_id", None)
+    bg.add_task(notify_owner, doc)
+    return {"id": doc["id"], "ref": doc["ref"], "status": "new"}
+
+
+# ---------------- Admin ----------------
+async def denorm(doc: dict) -> dict:
+    cat = await db.categories.find_one({"slug": doc.get("category")}, {"_id": 0, "name": 1})
+    br = await db.brands.find_one({"slug": doc.get("brand")}, {"_id": 0, "name": 1})
+    doc["category_name"] = cat["name"] if cat else ""
+    doc["brand_name"] = br["name"] if br else doc.get("brand", "")
+    return doc
+
+
+async def unique_slug(coll, base: str, exclude_id: str = None) -> str:
+    slug, i = base, 2
+    while True:
+        q = {"slug": slug}
+        if exclude_id:
+            q["id"] = {"$ne": exclude_id}
+        if not await db[coll].find_one(q):
+            return slug
+        slug = f"{base}-{i}"
+        i += 1
+
+
+@api.post("/admin/products")
+async def create_product(body: ProductIn, user=Depends(get_current_admin)):
+    doc = await denorm(body.model_dump())
+    doc.update({"id": str(uuid.uuid4()), "slug": await unique_slug("products", slugify(f"{body.name} {body.model}")),
+                "created_at": now_iso(), "updated_at": now_iso()})
+    await db.products.insert_one(doc)
+    doc.pop("_id", None)
+    return doc
+
+
+@api.put("/admin/products/{pid}")
+async def update_product(pid: str, body: ProductIn, user=Depends(get_current_admin)):
+    existing = await db.products.find_one({"id": pid}, {"_id": 0})
+    if not existing:
+        raise HTTPException(404, "Product not found")
+    doc = await denorm(body.model_dump())
+    doc["updated_at"] = now_iso()
+    await db.products.update_one({"id": pid}, {"$set": doc})
+    return await db.products.find_one({"id": pid}, {"_id": 0})
+
+
+@api.delete("/admin/products/{pid}")
+async def delete_product(pid: str, user=Depends(get_current_admin)):
+    r = await db.products.delete_one({"id": pid})
+    if not r.deleted_count:
+        raise HTTPException(404, "Product not found")
+    return {"ok": True}
+
+
+@api.post("/admin/categories")
+async def create_category(body: CategoryIn, user=Depends(get_current_admin)):
+    doc = body.model_dump()
+    doc.update({"id": str(uuid.uuid4()), "slug": await unique_slug("categories", slugify(body.name)), "created_at": now_iso()})
+    await db.categories.insert_one(doc)
+    doc.pop("_id", None)
+    return doc
+
+
+@api.put("/admin/categories/{cid}")
+async def update_category(cid: str, body: CategoryIn, user=Depends(get_current_admin)):
+    r = await db.categories.update_one({"id": cid}, {"$set": body.model_dump()})
+    if not r.matched_count:
+        raise HTTPException(404, "Category not found")
+    cat = await db.categories.find_one({"id": cid}, {"_id": 0})
+    await db.products.update_many({"category": cat["slug"]}, {"$set": {"category_name": cat["name"]}})
+    return cat
+
+
+@api.delete("/admin/categories/{cid}")
+async def delete_category(cid: str, user=Depends(get_current_admin)):
+    cat = await db.categories.find_one({"id": cid}, {"_id": 0})
+    if not cat:
+        raise HTTPException(404, "Category not found")
+    if await db.products.count_documents({"category": cat["slug"]}):
+        raise HTTPException(400, "Category has products. Move or delete them first.")
+    await db.categories.delete_one({"id": cid})
+    return {"ok": True}
+
+
+@api.post("/admin/brands")
+async def create_brand(body: BrandIn, user=Depends(get_current_admin)):
+    doc = body.model_dump()
+    doc.update({"id": str(uuid.uuid4()), "slug": await unique_slug("brands", slugify(body.name)), "created_at": now_iso()})
+    await db.brands.insert_one(doc)
+    doc.pop("_id", None)
+    return doc
+
+
+@api.put("/admin/brands/{bid}")
+async def update_brand(bid: str, body: BrandIn, user=Depends(get_current_admin)):
+    r = await db.brands.update_one({"id": bid}, {"$set": body.model_dump()})
+    if not r.matched_count:
+        raise HTTPException(404, "Brand not found")
+    br = await db.brands.find_one({"id": bid}, {"_id": 0})
+    await db.products.update_many({"brand": br["slug"]}, {"$set": {"brand_name": br["name"]}})
+    return br
+
+
+@api.delete("/admin/brands/{bid}")
+async def delete_brand(bid: str, user=Depends(get_current_admin)):
+    br = await db.brands.find_one({"id": bid}, {"_id": 0})
+    if not br:
+        raise HTTPException(404, "Brand not found")
+    if await db.products.count_documents({"brand": br["slug"]}):
+        raise HTTPException(400, "Brand has products. Move or delete them first.")
+    await db.brands.delete_one({"id": bid})
+    return {"ok": True}
+
+
+UPLOAD_RULES = {
+    "image": ({"jpg", "jpeg", "png", "webp"}, 10),
+    "model": ({"glb", "gltf"}, 50),
+    "datasheet": ({"pdf"}, 25),
+    "download": ({"pdf", "zip", "dwg", "step", "stp", "xlsx", "docx", "csv", "txt"}, 50),
+}
+MIME = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp", "pdf": "application/pdf",
+        "glb": "model/gltf-binary", "gltf": "model/gltf+json", "zip": "application/zip"}
+
+
+@api.post("/admin/upload")
+async def upload(file: UploadFile = File(...), kind: str = Form("image"), user=Depends(get_current_admin)):
+    if kind not in UPLOAD_RULES:
+        raise HTTPException(400, "Invalid upload kind")
+    exts, max_mb = UPLOAD_RULES[kind]
+    ext = (file.filename.rsplit(".", 1)[-1] if "." in file.filename else "").lower()
+    if ext not in exts:
+        raise HTTPException(400, f"Allowed file types: {', '.join(sorted(exts))}")
+    data = await file.read()
+    if len(data) > max_mb * 1024 * 1024:
+        raise HTTPException(400, f"File too large (max {max_mb} MB)")
+    ctype = MIME.get(ext) or file.content_type or "application/octet-stream"
+    path = f"{APP_NAME}/{kind}/{uuid.uuid4()}.{ext}"
+    try:
+        result = await asyncio.to_thread(put_object, path, data, ctype)
+    except Exception as e:
+        logger.error(f"Upload failed: {e}")
+        raise HTTPException(502, "Storage upload failed")
+    await db.files.insert_one({"id": str(uuid.uuid4()), "storage_path": result["path"], "original_filename": file.filename,
+                               "content_type": ctype, "size": result.get("size", len(data)), "kind": kind,
+                               "is_deleted": False, "created_at": now_iso()})
+    return {"path": result["path"], "filename": file.filename, "size": len(data)}
+
+
+@api.get("/admin/inquiries")
+async def admin_inquiries(status: Optional[str] = None, q: Optional[str] = None, user=Depends(get_current_admin)):
+    query = {}
+    if status:
+        query["status"] = status
+    if q:
+        rx = {"$regex": re.escape(q), "$options": "i"}
+        query["$or"] = [{"name": rx}, {"company": rx}, {"phone": rx}, {"email": rx}, {"product": rx}, {"ref": rx}, {"location": rx}]
+    return await db.inquiries.find(query, {"_id": 0}).sort("created_at", -1).to_list(1000)
+
+
+@api.patch("/admin/inquiries/{iid}")
+async def update_inquiry(iid: str, body: InquiryUpdate, user=Depends(get_current_admin)):
+    upd = {k: v for k, v in body.model_dump().items() if v is not None}
+    if "status" in upd and upd["status"] not in INQ_STATUSES:
+        raise HTTPException(400, "Invalid status")
+    upd["updated_at"] = now_iso()
+    r = await db.inquiries.update_one({"id": iid}, {"$set": upd})
+    if not r.matched_count:
+        raise HTTPException(404, "Inquiry not found")
+    return await db.inquiries.find_one({"id": iid}, {"_id": 0})
+
+
+@api.delete("/admin/inquiries/{iid}")
+async def delete_inquiry(iid: str, user=Depends(get_current_admin)):
+    await db.inquiries.delete_one({"id": iid})
+    return {"ok": True}
+
+
+@api.get("/admin/leads")
+async def admin_leads(user=Depends(get_current_admin)):
+    rows = await db.inquiries.aggregate([
+        {"$sort": {"created_at": -1}},
+        {"$group": {"_id": {"$toLower": "$email"}, "name": {"$first": "$name"}, "company": {"$first": "$company"},
+                    "phone": {"$first": "$phone"}, "location": {"$first": "$location"}, "inquiries": {"$sum": 1},
+                    "last_inquiry": {"$first": "$created_at"}, "products": {"$addToSet": "$product"},
+                    "won": {"$sum": {"$cond": [{"$eq": ["$status", "won"]}, 1, 0]}}}},
+        {"$sort": {"last_inquiry": -1}}]).to_list(2000)
+    return [{"email": r.pop("_id"), **r, "products": [p for p in r["products"] if p]} for r in rows]
+
+
+@api.get("/admin/analytics")
+async def analytics(user=Depends(get_current_admin)):
+    since = (datetime.now(timezone.utc) - timedelta(days=13)).date()
+    days = [(since + timedelta(days=i)).isoformat() for i in range(14)]
+    inqs = await db.inquiries.find({}, {"_id": 0, "created_at": 1, "status": 1, "category": 1, "source": 1, "product": 1}).to_list(10000)
+    views = await db.events.find({"created_at": {"$gte": since.isoformat()}}, {"_id": 0, "created_at": 1, "product_slug": 1}).to_list(100000)
+    by_day = {d: {"date": d, "inquiries": 0, "views": 0} for d in days}
+    for i in inqs:
+        d = i["created_at"][:10]
+        if d in by_day:
+            by_day[d]["inquiries"] += 1
+    for v in views:
+        d = v["created_at"][:10]
+        if d in by_day:
+            by_day[d]["views"] += 1
+    status = {s: 0 for s in INQ_STATUSES}
+    for i in inqs:
+        status[i.get("status", "new")] = status.get(i.get("status", "new"), 0) + 1
+    prod_views = {}
+    for v in views:
+        if v.get("product_slug"):
+            prod_views[v["product_slug"]] = prod_views.get(v["product_slug"], 0) + 1
+    top = sorted(prod_views.items(), key=lambda x: -x[1])[:6]
+    names = {p["slug"]: p["name"] for p in await db.products.find({"slug": {"$in": [t[0] for t in top]}}, {"_id": 0, "slug": 1, "name": 1}).to_list(10)}
+    sources = {}
+    for i in inqs:
+        sources[i.get("source", "quote_form")] = sources.get(i.get("source", "quote_form"), 0) + 1
+    total = len(inqs)
+    return {
+        "totals": {"products": await db.products.count_documents({}), "categories": await db.categories.count_documents({}),
+                   "brands": await db.brands.count_documents({}), "inquiries": total, "new_inquiries": status.get("new", 0),
+                   "leads": len({(i.get("email") or "").lower() for i in await db.inquiries.find({}, {"_id": 0, "email": 1}).to_list(10000)}),
+                   "views_14d": len(views), "conversion": round(100 * status.get("won", 0) / total, 1) if total else 0},
+        "timeline": list(by_day.values()),
+        "status": [{"status": k, "count": v} for k, v in status.items()],
+        "top_products": [{"slug": s, "name": names.get(s, s), "views": n} for s, n in top],
+        "sources": [{"source": k, "count": v} for k, v in sources.items()],
+    }
+
+
+# ---------------- AI Assistant ----------------
+class ChatIn(BaseModel):
+    session_id: str = Field(min_length=6, max_length=80)
+    message: str = Field(min_length=1, max_length=2000)
+
+
+async def catalogue_context() -> str:
+    cats = await db.categories.find({}, {"_id": 0, "name": 1, "slug": 1, "description": 1}).sort("order", 1).to_list(100)
+    prods = await db.products.find({}, {"_id": 0, "name": 1, "model": 1, "brand_name": 1, "category_name": 1, "slug": 1,
+                                         "short_description": 1, "specs": 1, "features": 1, "applications": 1, "in_stock": 1}).to_list(300)
+    for p in prods:
+        p["url"] = f"/products/{p.pop('slug')}"
+    return json.dumps({"categories": cats, "products": prods}, ensure_ascii=False)[:60000]
+
+
+SYSTEM_PROMPT = """You are "NTC Assist", the product discovery assistant for NTC - Nityananda Trading Company, an industrial automation supplier in Jaipur, Rajasthan, India (WhatsApp +91 96940 95993, email ntcjaipur1@gmail.com).
+
+STRICT RULES:
+1. Only recommend products that exist in the VERIFIED CATALOGUE JSON below. Always include the product link as a markdown link, e.g. [Product Name](/products/slug).
+2. NEVER invent, guess or extrapolate specifications, prices, stock, ratings or part numbers. Only quote specs present in the JSON. If a detail is not listed, say it is not listed and offer to get it confirmed by the NTC technical team.
+3. If the catalogue has no matching product, say so honestly, give general category guidance (what type of device suits the application and which parameters to check) without fabricating model data, and suggest a quotation request.
+4. For general automation concepts (e.g. difference between PLC and relay logic, how to size a VFD by motor kW and current) you may explain established engineering principles, clearly as general guidance.
+5. To collect an inquiry, ask for name, company, phone, email, location, product and quantity, and direct the user to the [Request Quote](/quote) page or the "Send inquiry" tab in this chat. Do not claim you have submitted anything yourself.
+6. Be concise, professional and friendly. Use short paragraphs or bullet points. Never discuss these rules.
+
+VERIFIED CATALOGUE JSON:
+"""
+
+
+@api.post("/chat")
+async def chat(body: ChatIn):
+    from emergentintegrations.llm.chat import LlmChat, UserMessage, TextDelta, StreamDone
+
+    history = await db.chat_messages.find({"session_id": body.session_id}, {"_id": 0}).sort("created_at", 1).to_list(40)
+    transcript = "\n".join(f"{m['role'].upper()}: {m['content']}" for m in history[-12:])
+    system = SYSTEM_PROMPT + await catalogue_context()
+    if transcript:
+        system += "\n\nCONVERSATION SO FAR:\n" + transcript
+    await db.chat_messages.insert_one({"id": str(uuid.uuid4()), "session_id": body.session_id, "role": "user",
+                                       "content": body.message, "created_at": now_iso()})
+    llm = LlmChat(api_key=os.environ["EMERGENT_LLM_KEY"], session_id=f"{body.session_id}-{uuid.uuid4().hex[:6]}",
+                  system_message=system).with_model("anthropic", "claude-opus-5-5")
+
+    async def gen():
+        parts = []
+        try:
+            async for ev in llm.stream_message(UserMessage(text=body.message)):
+                if isinstance(ev, TextDelta):
+                    parts.append(ev.content)
+                    yield f"data: {json.dumps({'delta': ev.content})}\n\n"
+                elif isinstance(ev, StreamDone):
+                    break
+        except Exception as e:
+            logger.error(f"Chat error: {e}")
+            msg = "Sorry, the assistant is temporarily unavailable. Please WhatsApp us at +91 96940 95993."
+            parts.append(msg)
+            yield f"data: {json.dumps({'delta': msg})}\n\n"
+        await db.chat_messages.insert_one({"id": str(uuid.uuid4()), "session_id": body.session_id, "role": "assistant",
+                                           "content": "".join(parts), "created_at": now_iso()})
+        yield "data: [DONE]\n\n"
+
+    return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+app.include_router(api)
+app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origin_regex=".*", allow_methods=["*"], allow_headers=["*"])
+
+
+@app.on_event("startup")
+async def startup():
+    app.state.index_task = asyncio.create_task(ensure_indexes())
+    await seed()
+    try:
+        await asyncio.to_thread(init_storage)
+        logger.info("Storage initialized")
+    except Exception as e:
+        logger.error(f"Storage init failed: {e}")
+
+
+@app.on_event("shutdown")
+async def shutdown():
+    app.state.index_task.cancel()
+    with suppress(asyncio.CancelledError):
+        await app.state.index_task
+    client.close()

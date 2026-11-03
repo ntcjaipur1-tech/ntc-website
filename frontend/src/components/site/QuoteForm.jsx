@@ -1,0 +1,72 @@
+import { useState } from "react";
+import { CheckCircle2, Loader2, Send } from "lucide-react";
+import { toast } from "sonner";
+import { api, formatApiError, waLink } from "@/lib/api";
+import { WhatsAppIcon } from "./Bits";
+
+const EMPTY = { name: "", company: "", phone: "", email: "", location: "", product: "", brand_model: "", quantity: "", technical_requirements: "", message: "" };
+
+const Field = ({ label, children, className = "" }) => (
+  <label className={`block ${className}`}>
+    <span className="mb-1.5 block text-xs font-medium text-slate-300">{label}</span>
+    {children}
+  </label>
+);
+
+export const QuoteForm = ({ product, compact = false, source = "quote_form", testPrefix = "quote", onDone }) => {
+  const [f, setF] = useState({ ...EMPTY, product: product?.name || "", brand_model: product ? [product.brand_name, product.model].filter(Boolean).join(" / ") : "" });
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(null);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const { data } = await api.post("/inquiries", { ...f, product_slug: product?.slug || "", source });
+      setDone(data);
+      toast.success(`Inquiry ${data.ref} received. Our team will contact you shortly.`);
+      onDone?.(data);
+    } catch (err) {
+      toast.error(formatApiError(err));
+    }
+    setBusy(false);
+  };
+
+  if (done) {
+    const text = `Hello NTC, I just submitted quotation request ${done.ref} for ${f.product || "your products"}${f.quantity ? ` (Qty: ${f.quantity})` : ""}. Name: ${f.name}, ${f.company}.`;
+    return (
+      <div data-testid={`${testPrefix}-success`} className="rounded-2xl border border-emerald-400/30 bg-emerald-400/5 p-6">
+        <CheckCircle2 className="h-8 w-8 text-emerald-400" />
+        <h3 className="mt-3 text-lg font-semibold text-white">Thank you, {f.name.split(" ")[0]}!</h3>
+        <p className="mt-1 text-sm text-slate-300">Your request <span data-testid={`${testPrefix}-ref`} className="font-mono text-[color:var(--ntc-sky)]">{done.ref}</span> has been saved. The NTC team will get back to you with a quotation.</p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <a href={waLink(text)} target="_blank" rel="noreferrer" data-testid={`${testPrefix}-success-whatsapp`} className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1fbe5b] transition-colors"><WhatsAppIcon className="h-4 w-4" />Follow up on WhatsApp</a>
+          <button data-testid={`${testPrefix}-new-button`} onClick={() => { setDone(null); setF({ ...EMPTY }); }} className="btn-ghost !py-2.5">New request</button>
+        </div>
+      </div>
+    );
+  }
+
+  const cols = compact ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2";
+  return (
+    <form data-testid={`${testPrefix}-form`} onSubmit={submit} className={`grid gap-4 ${cols}`}>
+      <Field label="Full name *"><input required minLength={2} data-testid={`${testPrefix}-name-input`} className="input-dark" value={f.name} onChange={set("name")} placeholder="Your name" /></Field>
+      <Field label="Company"><input data-testid={`${testPrefix}-company-input`} className="input-dark" value={f.company} onChange={set("company")} placeholder="Company name" /></Field>
+      <Field label="Phone *"><input required minLength={6} data-testid={`${testPrefix}-phone-input`} className="input-dark" value={f.phone} onChange={set("phone")} placeholder="+91" /></Field>
+      <Field label="Email *"><input required type="email" data-testid={`${testPrefix}-email-input`} className="input-dark" value={f.email} onChange={set("email")} placeholder="you@company.com" /></Field>
+      <Field label="Location / City"><input data-testid={`${testPrefix}-location-input`} className="input-dark" value={f.location} onChange={set("location")} placeholder="City, State" /></Field>
+      <Field label="Product"><input data-testid={`${testPrefix}-product-input`} className="input-dark" value={f.product} onChange={set("product")} placeholder="e.g. VFD, PLC" /></Field>
+      <Field label="Brand / Model"><input data-testid={`${testPrefix}-brand-model-input`} className="input-dark" value={f.brand_model} onChange={set("brand_model")} placeholder="Preferred brand or model" /></Field>
+      <Field label="Quantity"><input data-testid={`${testPrefix}-quantity-input`} className="input-dark" value={f.quantity} onChange={set("quantity")} placeholder="e.g. 10 nos" /></Field>
+      <Field label="Technical requirements" className={compact ? "" : "sm:col-span-2"}><textarea rows={compact ? 2 : 3} data-testid={`${testPrefix}-tech-input`} className="input-dark resize-none" value={f.technical_requirements} onChange={set("technical_requirements")} placeholder="Voltage, kW rating, I/O count, communication protocol…" /></Field>
+      <Field label="Message" className={compact ? "" : "sm:col-span-2"}><textarea rows={compact ? 2 : 3} data-testid={`${testPrefix}-message-input`} className="input-dark resize-none" value={f.message} onChange={set("message")} placeholder="Anything else we should know" /></Field>
+      <div className={`flex flex-wrap items-center gap-3 ${compact ? "" : "sm:col-span-2"}`}>
+        <button type="submit" disabled={busy} data-testid={`${testPrefix}-submit-button`} className="btn-primary disabled:opacity-60">
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Submit quotation request
+        </button>
+        {!compact && <span className="text-xs text-[color:var(--ntc-muted)]">We usually respond within one business day.</span>}
+      </div>
+    </form>
+  );
+};
