@@ -56,13 +56,14 @@ export const HeroShowcase = ({ cats }) => {
   const [sel, setSel] = useState(null);
   const { data } = useQuery({ queryKey: ["showcase"], queryFn: () => api.get("/products", { params: { showcase: true, sort: "showcase", limit: 12 } }).then((r) => r.data) });
   const items = data?.items || [];
+  const { data: allTotal } = useQuery({ queryKey: ["catalogue-total"], queryFn: () => api.get("/products", { params: { limit: 1 } }).then((r) => r.data.total) });
   return (
     <section data-testid="home-hero" className="relative overflow-hidden bg-gradient-to-br from-white via-[#f4f7fb] to-[#e3eaf4] pt-28 md:pt-32">
       <div className="absolute inset-0 opacity-70 [background-image:linear-gradient(rgba(10,26,58,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(10,26,58,0.05)_1px,transparent_1px)] [background-size:48px_48px]" />
       <div className="absolute right-[-10%] top-[10%] h-[520px] w-[520px] rounded-full bg-[#1e5bd8]/10 blur-3xl" />
       <div className="relative mx-auto max-w-7xl px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center pb-12 lg:pb-16">
         <div className="min-w-0 lg:col-span-6 order-2 lg:order-1">
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#1e5bd8]/20 bg-white/80 px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-[#1e5bd8] shadow-sm">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#1e5bd8]/20 bg-white/80 px-4 py-1.5 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.12em] sm:tracking-[0.2em] whitespace-nowrap text-[#1e5bd8] shadow-sm">
             <span className="h-1.5 w-1.5 rounded-full bg-[#1e5bd8] animate-pulse" />NTC · Industrial Automation · Jaipur
           </motion.div>
           <Headline />
@@ -74,17 +75,17 @@ export const HeroShowcase = ({ cats }) => {
             <Link to="/contact" data-testid="hero-contact-team-button" className="inline-flex items-center gap-2 rounded-full border border-[#0a1a3a]/20 bg-white px-7 py-3.5 text-sm font-semibold text-[#0a1a3a] transition-[transform,border-color] hover:-translate-y-0.5 hover:border-[#1e5bd8]">Contact Our Team <ArrowUpRight className="h-4 w-4" /></Link>
           </motion.div>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.25 }} className="mt-10 grid grid-cols-3 gap-3 max-w-lg">
-            {[[Layers, `${data?.total ? "30+" : "—"}`, "Catalogue products"], [ShieldCheck, "4", "Trusted brands"], [MapPin, "Jaipur", "Serving India"]].map(([I, v, l]) => (
+            {[[Layers, `${allTotal ?? "—"}`, "Catalogue products"], [ShieldCheck, "4", "Trusted brands"], [MapPin, "Jaipur", "Serving India"]].map(([I, v, l]) => (
               <div key={l} className="rounded-xl border border-slate-200 bg-white/80 px-4 py-3 shadow-sm"><I className="h-4 w-4 text-[#1e5bd8]" /><div className="mt-2 font-display text-lg font-semibold text-[#0a1a3a]">{v}</div><div className="text-[11px] text-slate-500">{l}</div></div>
             ))}
           </motion.div>
         </div>
         <div className="min-w-0 lg:col-span-6 order-1 lg:order-2">
-          <div className="relative h-[360px] sm:h-[460px] lg:h-[560px]">
+          <div className="relative h-[320px] sm:h-[460px] lg:h-[560px]">
             {items.length > 0 && <Suspense fallback={null}><ShowcaseCube products={items} onSelect={setSel} /></Suspense>}
             <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-2 rounded-full bg-white/90 border border-slate-200 px-4 py-1.5 text-[11px] text-slate-600 shadow-sm whitespace-nowrap"><MousePointerClick className="h-3.5 w-3.5 text-[#1e5bd8]" />Drag to rotate · Tap a face to preview</div>
           </div>
-          <div className="mt-4 flex gap-2 overflow-x-auto scrollbar-thin pb-1 justify-start lg:justify-center">
+          <div className="mt-4 flex gap-2 overflow-x-auto scrollbar-thin pb-1 [justify-content:safe_center]">
             {items.map((p) => (
               <button key={p.slug} data-testid={`showcase-chip-${p.slug}`} onClick={() => setSel(p)} className="shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs text-slate-700 hover:border-[#1e5bd8] hover:text-[#1e5bd8] transition-colors">{p.category_name.replace(/s$/, "")} · {p.model.split(" ")[0]}</button>
             ))}

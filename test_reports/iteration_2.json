@@ -1,0 +1,50 @@
+{
+  "summary": "Iteration 2: tested the real catalogue import (31 products), the showcase API, the light hero with the R3F 3D cube, the business product section, catalogue filters and search, the product page (datasheet and 3D viewer), the admin editor's showcase switch, mobile at 390px, and regressions (1 AI chat call, quote form, WhatsApp). Backend: 32/32 pytest tests pass. Frontend: all requested flows work. One real UI bug: on desktop the cube chip row hides its first 3 chips, which can't be reached or clicked. A few small design issues.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "HeroShowcase chip row", "issue": "At lg+ widths the chip container uses 'lg:justify-center' together with 'overflow-x-auto'. The content (945px) is wider than the container (588px), so it overflows on the left. The first 3 chips (PLC·MiBRX, HMI·SP112-GT70, VFD·VFD-L) sit at x=624-963 while the container starts at x=980, and scrollLeft can't go below 0. They are cut off and can't be clicked (Playwright click timed out). Fix: remove lg:justify-center, or use 'justify-content: safe center', or wrap the chips with mx-auto on an inner w-max element.", "selector": "[data-testid^='showcase-chip-'] parent div (HeroShowcase.jsx line 87)", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Home - business products (home-products)", "issues": ["Card image areas have different heights between cards (e.g. 258px vs 193px in the PLC tab), so names and specs don't line up across a row. aspect-[4/3] on the Link isn't constraining the img; consider giving the img absolute inset-0 or a fixed height."]},
+      {"screen": "Home hero mobile 390px", "issues": ["The eyebrow badge 'NTC · INDUSTRIAL AUTOMATION · JAIPUR' wraps onto 2 lines. Consider a smaller tracking or shorter text on mobile.", "The cube canvas leaves about 80px of empty space above the cube on mobile."]},
+      {"screen": "Catalogue / product detail", "issues": ["These pages still use the dark navy theme while the new hero and business section are light. This is acceptable, but the transition is noticeable."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_ntc_api.py", "/app/backend/tests/test_catalogue_import.py", "/app/test_reports/pytest/pytest_results_iter2.xml"],
+  "action_items": [
+    "Fix the HeroShowcase chip row so all 8 chips can be reached on desktop: remove 'lg:justify-center' or use safe centering.",
+    "Optional: make BusinessCard image containers a fixed, consistent height.",
+    "Optional: tidy the mobile hero badge wrapping."
+  ],
+  "critical_code_review_comments": [
+    "ShowcaseCube useFrame creates 'new THREE.Vector3(...f.n)' for each face on every frame (6 allocations per frame). Precompute the normals or reuse a temp vector to avoid GC churn on mobile.",
+    "ShowcaseCube 'mobile' is read from window.innerWidth only once per render and doesn't update on resize or orientation change. Minor.",
+    "The hero stats card hardcodes '30+' whenever data.total exists. Better to derive it from the catalogue total, e.g. the 31 from /products.",
+    "slots useRef is initialised from the first products array. If the showcase list changes length after an admin edit while the page is open, idx values can go stale. This is fine for the current flow, where the list is fetched once."
+  ],
+  "updated_files": ["/app/backend/tests/test_ntc_api.py (replaced the deleted 'test-compact-plc-tst-100' fixture product with the real 'mfm384-multifunction-meter')", "/app/backend/tests/test_catalogue_import.py (new)"],
+  "success_rate": {"backend": "100% (32/32)", "frontend": "95% (all requested flows pass; chip-row clipping bug)"},
+  "seed_data_creation": "None kept. A TEST_Showcase product was created and deleted by pytest. A TEST_Cube Buyer inquiry (NTC-2611-0005) was created through the UI quote form and deleted by id. Pytest TEST_ inquiries, categories and brands were also cleaned up. The 31 real products, brands and categories were not modified; the MFM384 editor was opened in admin but not saved.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "test_credentials": "admin@ntcjaipur.com / NTC@Admin2026 (from /app/memory/test_credentials.md). bcrypt hash is $2b$; httpOnly cookie is set; CORS returns the explicit origin with credentials; lockout gives 429 on the 6th failed attempt; seed only inserts the admin if missing.",
+  "verified": [
+    "GET /api/products?showcase=true&sort=showcase returns 8 items in order MiBRX, SP112-GT70, VFD-L, CMS-5X, MPR-341-2, MFM384, APFC 112, PTC-1202A-M1",
+    "31 products (selec 16, multispan 8, atsel 4, trinity 3). New categories energy-power-meters, process-controllers and power-supplies each have at least 1 product. All 31 images return 200 image/*, datasheets return 200 application/pdf (%PDF)",
+    "Hero has a light gradient background, the headline aria-label matches, Explore goes to /products and Contact goes to /contact. No horizontal overflow at 1920 or 390",
+    "Cube auto-rotates (element pixels change with no input). Dragging rotates it without opening the preview. Clicking the centre opens cube-product-preview with name, model and description; the details, quote (?product=slug) and wa.me links are correct. Faces swap: APFC 112 and PTC-1202A-M1, which aren't among the first 6, appeared on the front after rotation",
+    "Chip click opens the MFM384 preview, and Full details goes to /products/mfm384-multifunction-meter",
+    "Business section: background rgb(244,246,250), 11 tabs, 8 cards for All, 3 for energy-power-meters, 4 for PLCs. biz-view-catalogue follows the active tab (?category=...)",
+    "Catalogue: 31 products; brand filter trinity gives 3; spec filter works; search MFM384 gives 1. PDP shows the image, the 3D canvas and the datasheet link to /api/files/...pdf",
+    "Admin: login works; 31 product rows; MFM384 editor shows showcase switch checked with order 6. The new-product switch is off by default, and turning it on shows the order input. Dashboard, inquiries, leads and catalog pages load",
+    "Mobile 390: cube (top 112) renders above the headline (top 617); scrollWidth 390; tapping the cube opens the preview, which fits the viewport",
+    "AI chat (1 call) correctly answered MFM384 accuracy Class 0.5S / Class 1 and RS485 MODBUS RTU; quote form prefilled from ?product= and returned a ref; WhatsApp floating button has a wa.me link"
+  ],
+  "not_verified": "Whether a touch swipe over the cube still scrolls the page vertically. CDP synthesizeScrollGesture doesn't scroll in this headless env (the control swipe on the headline also didn't scroll). From the code, the container has touch-action: pan-y and no handlers call preventDefault, so vertical scroll should work; it needs a check on a real device.",
+  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=<url> pytest tests/ -k 'not test_chat_sse' (the chat test uses 1 LLM call). test-compact-plc-tst-100 no longer exists; tests use mfm384-multifunction-meter. Showcase chips use the testid showcase-chip-{slug}. To check cube rotation, use element screenshots: canvas.toDataURL is blank without preserveDrawingBuffer. Use wait_until='domcontentloaded'."
+}

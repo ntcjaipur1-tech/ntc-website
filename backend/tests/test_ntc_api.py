@@ -43,10 +43,10 @@ class TestCatalogue:
         d = r.json()
         assert "total" in d and "items" in d
         slugs = [p["slug"] for p in d["items"]]
-        assert "test-compact-plc-tst-100" in slugs
-        p = next(x for x in d["items"] if x["slug"] == "test-compact-plc-tst-100")
+        assert "mfm384-multifunction-meter" in slugs
+        p = next(x for x in d["items"] if x["slug"] == "mfm384-multifunction-meter")
         # q search
-        r = requests.get(f"{BASE_URL}/api/products", params={"q": "Compact PLC"})
+        r = requests.get(f"{BASE_URL}/api/products", params={"q": "MFM384"})
         assert any(x["slug"] == p["slug"] for x in r.json()["items"])
         r = requests.get(f"{BASE_URL}/api/products", params={"q": "zzznonexistentzzz"})
         assert r.json()["total"] == 0
@@ -73,16 +73,16 @@ class TestCatalogue:
             assert "key" in r.json()[0] and "values" in r.json()[0]
 
     def test_product_detail_related_compare(self):
-        r = requests.get(f"{BASE_URL}/api/products/test-compact-plc-tst-100")
+        r = requests.get(f"{BASE_URL}/api/products/mfm384-multifunction-meter")
         assert r.status_code == 200
-        assert r.json()["name"] == "TEST Compact PLC"
+        assert r.json()["name"] == "MFM384 Multifunction Meter"
         assert requests.get(f"{BASE_URL}/api/products/nope-xyz").status_code == 404
-        r = requests.get(f"{BASE_URL}/api/products/test-compact-plc-tst-100/related")
+        r = requests.get(f"{BASE_URL}/api/products/mfm384-multifunction-meter/related")
         assert r.status_code == 200 and isinstance(r.json(), list)
-        assert all(x["slug"] != "test-compact-plc-tst-100" for x in r.json())
-        r = requests.get(f"{BASE_URL}/api/products/compare", params={"slugs": "test-compact-plc-tst-100,bogus"})
+        assert all(x["slug"] != "mfm384-multifunction-meter" for x in r.json())
+        r = requests.get(f"{BASE_URL}/api/products/compare", params={"slugs": "mfm384-multifunction-meter,bogus"})
         assert r.status_code == 200
-        assert [x["slug"] for x in r.json()] == ["test-compact-plc-tst-100"]
+        assert [x["slug"] for x in r.json()] == ["mfm384-multifunction-meter"]
 
 
 # ---- Auth ----
@@ -137,7 +137,7 @@ class TestInquiriesAdmin:
 
     def test_inquiry_create_patch_leads(self, admin):
         body = {"name": "TEST_Buyer", "company": "TEST_Co", "phone": "9876543210", "email": "delivered@resend.dev",
-                "location": "Jaipur", "product": "TEST Compact PLC", "product_slug": "test-compact-plc-tst-100",
+                "location": "Jaipur", "product": "TEST Compact PLC", "product_slug": "mfm384-multifunction-meter",
                 "quantity": "2", "message": "TEST_ qa", "source": "quote_form"}
         r = requests.post(f"{BASE_URL}/api/inquiries", json=body)
         assert r.status_code == 200

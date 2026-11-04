@@ -21,6 +21,12 @@ Premium industrial automation website + B2B platform for NTC, Jaipur: dark navy/
 - Admin: login, dashboard analytics, product CRUD with specs/features/FAQs/images/GLB/datasheet/downloads, categories & brands, quotations pipeline (status/notes/WhatsApp/email), customer leads
 - Tested: iteration_1 (backend 22/22 after fixes, frontend all flows pass)
 
+## Iteration 2 (2026-06)
+- Imported 31 real products from the Selec, Multispan and Trinity PDF catalogues (scripts/import_catalog.py): real images cropped from the PDFs, specs transcribed from the catalogues, a per-product datasheet PDF (the catalogue page), brands Selec/Atsel/Multispan/Trinity, and 3 new categories (Energy & Power Meters, Temperature & Process Controllers, Power Supplies)
+- New light homepage hero with an interactive R3F 3D cube (drag/touch rotate, faces swap among 8 showcase products, click opens a preview). Products are picked with the admin "Homepage 3D cube" switch
+- Business-style light product portfolio section with category tabs
+- Tested: iteration_2 (backend 32/32, frontend all flows; chip clipping fixed)
+
 ## Backlog
 - P1: Quotation PDF generation, WhatsApp follow-up reminders, repeat-order reminders
 - P1: Bulk product import (CSV), real brand logos

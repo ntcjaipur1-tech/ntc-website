@@ -8,14 +8,14 @@ import { Reveal } from "./Bits";
 const BusinessCard = ({ p }) => (
   <div data-testid={`biz-product-card-${p.slug}`} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-[#1e5bd8]/40 hover:shadow-[0_24px_50px_rgba(10,26,58,0.12)]">
     <Link to={`/products/${p.slug}`} className="relative block aspect-[4/3] bg-white border-b border-slate-100">
-      <img src={fileUrl(p.images?.[0])} alt={p.name} loading="lazy" className="h-full w-full object-contain p-6 transition-transform duration-500 group-hover:scale-105" />
+      <img src={fileUrl(p.images?.[0])} alt={p.name} loading="lazy" className="absolute inset-0 h-full w-full object-contain p-3 sm:p-6 transition-transform duration-500 group-hover:scale-105" />
       <span className="absolute left-4 top-4 rounded-md bg-[#0a1a3a] px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-white">{p.brand_name}</span>
     </Link>
-    <div className="flex flex-1 flex-col p-5">
+    <div className="flex flex-1 flex-col p-3.5 sm:p-5">
       <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#1e5bd8]">{p.category_name}</div>
-      <Link to={`/products/${p.slug}`} className="mt-1.5 font-display text-[17px] font-semibold leading-snug text-[#0a1a3a] hover:text-[#1e5bd8] transition-colors">{p.name}</Link>
+      <Link to={`/products/${p.slug}`} className="mt-1.5 font-display text-[15px] sm:text-[17px] font-semibold leading-snug text-[#0a1a3a] hover:text-[#1e5bd8] transition-colors">{p.name}</Link>
       <div className="mt-1 font-mono text-xs text-slate-500">{p.model}</div>
-      <dl className="mt-4 space-y-1.5 border-t border-slate-100 pt-3">
+      <dl className="mt-4 hidden sm:block space-y-1.5 border-t border-slate-100 pt-3">
         {(p.specs || []).slice(0, 2).map((s) => (
           <div key={s.key} className="flex justify-between gap-3 text-[12px]"><dt className="text-slate-500 shrink-0">{s.key}</dt><dd className="text-right text-slate-800 line-clamp-1">{s.value}</dd></div>
         ))}
@@ -60,7 +60,7 @@ export const BusinessProducts = ({ cats }) => {
             </button>
           ))}
         </div>
-        <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
           {list.map((p, i) => <Reveal key={p.slug} delay={(i % 4) * 0.06} className="h-full"><BusinessCard p={p} /></Reveal>)}
         </div>
         <div className="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-6 py-5">

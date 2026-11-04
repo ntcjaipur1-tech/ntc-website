@@ -76,6 +76,7 @@ const Cube = ({ products, drag, onSelect, onHover }) => {
   const slots = useRef(FACES.map((_, i) => ({ idx: i % products.length, hidden: false })));
   const next = useRef(FACES.length);
   const tmp = useMemo(() => new THREE.Vector3(), []);
+  const normal = useMemo(() => new THREE.Vector3(), []);
 
   useEffect(() => () => textures.forEach((t) => t.dispose()), [textures]);
   useEffect(() => {
@@ -96,7 +97,7 @@ const Cube = ({ products, drag, onSelect, onHover }) => {
     if (products.length <= FACES.length) return;
     const camDir = tmp.copy(camera.position).normalize();
     FACES.forEach((f, i) => {
-      const nrm = new THREE.Vector3(...f.n).applyQuaternion(g.quaternion);
+      const nrm = normal.set(...f.n).applyQuaternion(g.quaternion);
       const dot = nrm.dot(camDir);
       const s = slots.current[i];
       if (dot < -0.55 && !s.hidden) {
