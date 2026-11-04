@@ -208,6 +208,8 @@ class ProductIn(BaseModel):
     downloads: List[DownloadItem] = []
     featured: bool = False
     in_stock: bool = True
+    showcase: bool = False
+    showcase_order: int = 99
 
 
 class CategoryIn(BaseModel):
@@ -326,7 +328,7 @@ async def product_facets(category: Optional[str] = None):
 
 @api.get("/products")
 async def list_products(q: Optional[str] = None, category: Optional[str] = None, brand: Optional[str] = None,
-                        spec: List[str] = Query(default=[]), featured: Optional[bool] = None,
+                        spec: List[str] = Query(default=[]), featured: Optional[bool] = None, showcase: Optional[bool] = None,
                         sort: str = "newest", limit: int = Query(60, ge=1, le=200), skip: int = 0):
     query = {}
     if category:
@@ -335,6 +337,8 @@ async def list_products(q: Optional[str] = None, category: Optional[str] = None,
         query["brand"] = {"$in": brand.split(",")}
     if featured is not None:
         query["featured"] = featured
+    if showcase is not None:
+        query["showcase"] = showcase
     if q:
         rx = {"$regex": re.escape(q), "$options": "i"}
         query["$or"] = [{"name": rx}, {"model": rx}, {"brand_name": rx}, {"category_name": rx},
@@ -346,7 +350,7 @@ async def list_products(q: Optional[str] = None, category: Optional[str] = None,
             ands.append({"specs": {"$elemMatch": {"key": k, "value": v}}})
     if ands:
         query["$and"] = ands
-    order = {"newest": [("created_at", -1)], "name": [("name", 1)], "brand": [("brand_name", 1), ("name", 1)]}.get(sort, [("created_at", -1)])
+    order = {"newest": [("created_at", -1)], "name": [("name", 1)], "brand": [("brand_name", 1), ("name", 1)], "showcase": [("showcase_order", 1)]}.get(sort, [("created_at", -1)])
     total = await db.products.count_documents(query)
     items = await db.products.find(query, {"_id": 0}).sort(order).skip(skip).limit(limit).to_list(limit)
     return {"total": total, "items": items}

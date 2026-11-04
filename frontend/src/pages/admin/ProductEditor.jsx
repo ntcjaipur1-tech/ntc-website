@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Switch } from "@/components/ui/switch";
 import { FileUpload } from "./FileUpload";
 
-const EMPTY = { name: "", model: "", brand: "", category: "", short_description: "", overview: "", specs: [], features: [], applications: [], faqs: [], images: [], model_3d: "", viewer_shape: "auto", datasheet: "", downloads: [], featured: false, in_stock: true };
+const EMPTY = { name: "", model: "", brand: "", category: "", short_description: "", overview: "", specs: [], features: [], applications: [], faqs: [], images: [], model_3d: "", viewer_shape: "auto", datasheet: "", downloads: [], featured: false, in_stock: true, showcase: false, showcase_order: 99 };
 
 const L = ({ label, children, className = "" }) => <label className={`block ${className}`}><span className="mb-1.5 block text-xs text-slate-400">{label}</span>{children}</label>;
 
@@ -61,9 +61,11 @@ export const ProductEditor = ({ open, onOpenChange, product, cats, brands, onSav
             <L label="Brand"><select data-testid="editor-brand-select" className="input-dark" value={f.brand} onChange={(e) => set("brand", e.target.value)}><option value="">—</option>{brands.map((b) => <option key={b.slug} value={b.slug}>{b.name}</option>)}</select></L>
             <L label="Short description" className="sm:col-span-2"><input data-testid="editor-short-input" className="input-dark" value={f.short_description} onChange={(e) => set("short_description", e.target.value)} /></L>
             <L label="Overview" className="sm:col-span-2"><textarea rows={4} data-testid="editor-overview-input" className="input-dark" value={f.overview} onChange={(e) => set("overview", e.target.value)} /></L>
-            <div className="flex items-center gap-6 sm:col-span-2">
+            <div className="flex flex-wrap items-center gap-6 sm:col-span-2">
               <label className="flex items-center gap-2 text-sm text-slate-300"><Switch data-testid="editor-featured-switch" checked={f.featured} onCheckedChange={(v) => set("featured", v)} />Featured on homepage</label>
               <label className="flex items-center gap-2 text-sm text-slate-300"><Switch data-testid="editor-stock-switch" checked={f.in_stock} onCheckedChange={(v) => set("in_stock", v)} />Available</label>
+              <label className="flex items-center gap-2 text-sm text-slate-300"><Switch data-testid="editor-showcase-switch" checked={f.showcase} onCheckedChange={(v) => set("showcase", v)} />Homepage 3D cube</label>
+              {f.showcase && <input type="number" data-testid="editor-showcase-order" title="Cube order" className="input-dark !w-20" value={f.showcase_order} onChange={(e) => set("showcase_order", Number(e.target.value) || 0)} />}
             </div>
           </section>
 

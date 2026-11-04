@@ -20,10 +20,10 @@ export const ProductCard = ({ product, icon }) => {
   const active = inCompare(product.slug);
   return (
     <div data-testid={`product-card-${product.slug}`} className="group relative flex flex-col rounded-2xl glass card-hover overflow-hidden">
-      <Link to={`/products/${product.slug}`} className="relative block aspect-[4/3] bg-gradient-to-b from-[#0d1b40] to-[#081128]">
+      <Link to={`/products/${product.slug}`} className={`relative block aspect-[4/3] ${product.images?.[0] ? "bg-white" : "bg-gradient-to-b from-[#0d1b40] to-[#081128]"}`}>
         <ProductThumb product={product} icon={icon} />
         {product.featured && <span className="absolute left-4 top-4 rounded-full bg-[color:var(--ntc-mauve)]/20 border border-[color:var(--ntc-mauve)]/50 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-[#e3b8e8]">Featured</span>}
-        <span className="absolute right-4 top-4 rounded-full bg-black/30 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-[color:var(--ntc-sky)]">3D</span>
+        <span className="absolute right-4 top-4 rounded-full bg-[#0a1a3a]/85 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-[color:var(--ntc-sky)]">3D</span>
       </Link>
       <div className="flex flex-1 flex-col p-5">
         <div className="font-mono text-[11px] uppercase tracking-widest text-[color:var(--ntc-sky)]">{product.brand_name || "—"} · {product.category_name}</div>

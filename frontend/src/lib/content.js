@@ -1,5 +1,6 @@
 import {
   Cpu, Gauge, Monitor, Cog, Radar, ToggleRight, Zap, Timer, Wind, GitMerge, Factory, Lightbulb, Box,
+  Activity, Thermometer, BatteryCharging,
   Car, Pill, Package, Shirt, UtensilsCrossed, Wrench, PlugZap,
 } from "lucide-react";
 
@@ -17,6 +18,7 @@ export const IMAGES = {
 export const ICONS = {
   cpu: Cpu, gauge: Gauge, monitor: Monitor, cog: Cog, radar: Radar, "toggle-right": ToggleRight, zap: Zap,
   timer: Timer, wind: Wind, "git-merge": GitMerge, factory: Factory, lightbulb: Lightbulb, box: Box,
+  activity: Activity, thermometer: Thermometer, battery: BatteryCharging,
 };
 export const iconFor = (name) => ICONS[name] || Box;
 
@@ -60,6 +62,7 @@ const SHAPE_BY_CATEGORY = {
   plcs: "plc", vfds: "vfd", hmis: "hmi", "servo-drives": "servo", sensors: "sensor", relays: "relay",
   timers: "relay", "apfc-controllers": "meter", "pneumatic-products": "cylinder", "solenoid-valves": "valve",
   "industrial-lighting": "light", "industrial-machinery": "box",
+  "energy-power-meters": "meter", "process-controllers": "meter", "power-supplies": "box",
 };
 export const shapeFor = (p) => (p?.viewer_shape && p.viewer_shape !== "auto" ? p.viewer_shape : SHAPE_BY_CATEGORY[p?.category] || "box");
 export const VIEWER_SHAPES = ["auto", "plc", "vfd", "hmi", "servo", "sensor", "relay", "meter", "cylinder", "valve", "light", "box"];

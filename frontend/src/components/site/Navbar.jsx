@@ -26,7 +26,7 @@ export const Navbar = () => {
   }, []);
 
   return (
-    <header data-testid="main-navigation-bar" className={`fixed inset-x-0 top-0 z-40 transition-colors duration-300 ${scrolled || open ? "bg-[#050a18]/85 backdrop-blur-xl border-b border-[rgba(92,200,240,0.12)]" : "bg-transparent"}`}>
+    <header data-testid="main-navigation-bar" className={`fixed inset-x-0 top-0 z-40 transition-colors duration-300 ${scrolled || open ? "bg-[#050a18]/95 shadow-[0_8px_30px_rgba(0,0,0,0.35)]" : "bg-[#050a18]/90"} backdrop-blur-xl border-b border-[rgba(92,200,240,0.12)]`}>
       <div className="hidden md:block border-b border-white/5">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 sm:px-8 py-1.5 font-mono text-[11px] text-[color:var(--ntc-muted)]">
           <span>Industrial Automation • Sourcing • Technical Support — Jaipur, India</span>
