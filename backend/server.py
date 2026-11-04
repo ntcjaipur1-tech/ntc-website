@@ -329,7 +329,7 @@ async def product_facets(category: Optional[str] = None):
 @api.get("/products")
 async def list_products(q: Optional[str] = None, category: Optional[str] = None, brand: Optional[str] = None,
                         spec: List[str] = Query(default=[]), featured: Optional[bool] = None, showcase: Optional[bool] = None,
-                        sort: str = "newest", limit: int = Query(60, ge=1, le=200), skip: int = 0):
+                        sort: str = "newest", limit: int = Query(60, ge=1, le=1000), skip: int = 0):
     query = {}
     if category:
         query["category"] = {"$in": category.split(",")}
@@ -676,19 +676,29 @@ class ChatIn(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
 
 
-async def catalogue_context() -> str:
-    cats = await db.categories.find({}, {"_id": 0, "name": 1, "slug": 1, "description": 1}).sort("order", 1).to_list(100)
+async def catalogue_context(query: str = "") -> str:
+    cats = await db.categories.find({}, {"_id": 0, "name": 1, "slug": 1}).sort("order", 1).to_list(100)
     prods = await db.products.find({}, {"_id": 0, "name": 1, "model": 1, "brand_name": 1, "category_name": 1, "slug": 1,
-                                         "short_description": 1, "specs": 1, "features": 1, "applications": 1, "in_stock": 1}).to_list(300)
-    for p in prods:
-        p["url"] = f"/products/{p.pop('slug')}"
-    return json.dumps({"categories": cats, "products": prods}, ensure_ascii=False)[:60000]
+                                         "short_description": 1, "specs": 1, "features": 1, "applications": 1, "in_stock": 1}).to_list(3000)
+    words = [w for w in re.findall(r"[a-z0-9]{3,}", query.lower()) if w not in {"the", "and", "for", "with", "you", "have", "what", "which", "show", "need"}]
+
+    def score(p):
+        blob = json.dumps(p, ensure_ascii=False).lower()
+        return sum(blob.count(w) for w in words)
+
+    ranked = sorted(prods, key=score, reverse=True)
+    detailed = [dict(p, url=f"/products/{p['slug']}") for p in ranked[:30] if not words or score(p) > 0]
+    for d in detailed:
+        d.pop("slug", None)
+    index = [f"{p['name']} | {p['model']} | {p.get('brand_name', '')} | {p.get('category_name', '')} | /products/{p['slug']}" for p in prods]
+    return json.dumps({"categories": cats, "detailed_matches": detailed}, ensure_ascii=False)[:45000] + \
+        "\n\nFULL PRODUCT INDEX (name | model | brand | category | url):\n" + "\n".join(index)[:40000]
 
 
 SYSTEM_PROMPT = """You are "NTC Assist", the product discovery assistant for NTC - Nityananda Trading Company, an industrial automation supplier in Jaipur, Rajasthan, India (WhatsApp +91 96940 95993, email ntcjaipur1@gmail.com).
 
 STRICT RULES:
-1. Only recommend products that exist in the VERIFIED CATALOGUE JSON below. Always include the product link as a markdown link, e.g. [Product Name](/products/slug).
+1. Only recommend products that exist in the VERIFIED CATALOGUE below (detailed matches + full product index). Quote specs only from detailed matches. Always include the product link as a markdown link, e.g. [Product Name](/products/slug).
 2. NEVER invent, guess or extrapolate specifications, prices, stock, ratings or part numbers. Only quote specs present in the JSON. If a detail is not listed, say it is not listed and offer to get it confirmed by the NTC technical team.
 3. If the catalogue has no matching product, say so honestly, give general category guidance (what type of device suits the application and which parameters to check) without fabricating model data, and suggest a quotation request.
 4. For general automation concepts (e.g. difference between PLC and relay logic, how to size a VFD by motor kW and current) you may explain established engineering principles, clearly as general guidance.
@@ -709,7 +719,7 @@ async def chat(body: ChatIn, request: Request):
         raise HTTPException(429, "Too many messages. Please wait a few minutes or WhatsApp us at +91 96940 95993.")
     history = await db.chat_messages.find({"session_id": body.session_id}, {"_id": 0}).sort("created_at", 1).to_list(40)
     transcript = "\n".join(f"{m['role'].upper()}: {m['content']}" for m in history[-12:])
-    system = SYSTEM_PROMPT + await catalogue_context()
+    system = SYSTEM_PROMPT + await catalogue_context(body.message + " " + " ".join(m["content"] for m in history[-4:] if m["role"] == "user"))
     if transcript:
         system += "\n\nCONVERSATION SO FAR:\n" + transcript
     await db.chat_messages.insert_one({"id": str(uuid.uuid4()), "session_id": body.session_id, "role": "user", "ip": ip,

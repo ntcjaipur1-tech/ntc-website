@@ -11,7 +11,7 @@ export default function AdminProducts() {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [edit, setEdit] = useState(null);
-  const { data } = useQuery({ queryKey: ["admin-products", q], queryFn: () => api.get("/products", { params: { q: q || undefined, limit: 200 } }).then((r) => r.data) });
+  const { data } = useQuery({ queryKey: ["admin-products", q], queryFn: () => api.get("/products", { params: { q: q || undefined, limit: 1000 } }).then((r) => r.data) });
   const { data: cats = [] } = useQuery({ queryKey: ["categories"], queryFn: () => api.get("/categories").then((r) => r.data) });
   const { data: brands = [] } = useQuery({ queryKey: ["brands"], queryFn: () => api.get("/brands").then((r) => r.data) });
   const refresh = () => qc.invalidateQueries();

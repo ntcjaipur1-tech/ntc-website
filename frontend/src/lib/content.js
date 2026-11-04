@@ -63,6 +63,7 @@ const SHAPE_BY_CATEGORY = {
   timers: "relay", "apfc-controllers": "meter", "pneumatic-products": "cylinder", "solenoid-valves": "valve",
   "industrial-lighting": "light", "industrial-machinery": "box",
   "energy-power-meters": "meter", "process-controllers": "meter", "power-supplies": "box",
+  counters: "meter", "power-quality": "box", "current-transformers": "sensor", accessories: "box",
 };
 export const shapeFor = (p) => (p?.viewer_shape && p.viewer_shape !== "auto" ? p.viewer_shape : SHAPE_BY_CATEGORY[p?.category] || "box");
 export const VIEWER_SHAPES = ["auto", "plc", "vfd", "hmi", "servo", "sensor", "relay", "meter", "cylinder", "valve", "light", "box"];

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Search, SlidersHorizontal, X, PackageSearch } from "lucide-react";
@@ -79,7 +79,9 @@ export default function Catalogue() {
   const { data: cats = [] } = useQuery({ queryKey: ["categories"], queryFn: () => api.get("/categories").then((r) => r.data) });
   const { data: brands = [] } = useQuery({ queryKey: ["brands"], queryFn: () => api.get("/brands").then((r) => r.data) });
   const { data: facets = [] } = useQuery({ queryKey: ["facets"], queryFn: () => api.get("/products/facets").then((r) => r.data) });
-  const { data, isLoading } = useQuery({ queryKey: ["products", key], queryFn: () => api.get(`/products?${key}`).then((r) => r.data) });
+  const [limit, setLimit] = useState(36);
+  const { data, isLoading } = useQuery({ queryKey: ["products", key, limit], queryFn: () => api.get(`/products?${key}${key ? "&" : ""}limit=${limit}`).then((r) => r.data), placeholderData: (prev) => prev });
+  useEffect(() => setLimit(36), [key]);
   const iconMap = useMemo(() => Object.fromEntries(cats.map((c) => [c.slug, c.icon])), [cats]);
   const active = [...(params.get("category") || "").split(",").filter(Boolean).map((v) => ["category", v]), ...(params.get("brand") || "").split(",").filter(Boolean).map((v) => ["brand", v]), ...params.getAll("spec").map((v) => ["spec", v])];
   const catTitle = cats.find((c) => c.slug === params.get("category"));
@@ -124,7 +126,12 @@ export default function Catalogue() {
           {isLoading ? (
             <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">{[...Array(6)].map((_, i) => <div key={i} className="h-80 rounded-2xl glass animate-pulse" />)}</div>
           ) : data?.items?.length ? (
-            <div data-testid="catalogue-grid" className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">{data.items.map((p) => <ProductCard key={p.slug} product={p} icon={iconMap[p.category]} />)}</div>
+            <>
+              <div data-testid="catalogue-grid" className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">{data.items.map((p) => <ProductCard key={p.slug} product={p} icon={iconMap[p.category]} />)}</div>
+              {data.items.length < data.total && (
+                <div className="mt-10 flex justify-center"><button data-testid="catalogue-load-more" onClick={() => setLimit((l) => l + 36)} className="btn-ghost">Load more ({data.total - data.items.length} remaining)</button></div>
+              )}
+            </>
           ) : (
             <EmptyState testid="catalogue-empty" icon={PackageSearch} title={active.length || params.get("q") ? "No products match these filters" : "Catalogue coming soon"} text="Can't find what you need? NTC sources a much wider range than shown online. Send us your requirement.">
               <Link to="/quote" className="btn-primary">Request a quote</Link>

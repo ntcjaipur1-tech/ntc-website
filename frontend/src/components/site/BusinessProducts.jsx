@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ArrowUpRight, FileDown } from "lucide-react";
@@ -30,14 +30,12 @@ const BusinessCard = ({ p }) => (
 
 export const BusinessProducts = ({ cats }) => {
   const [tab, setTab] = useState("all");
-  const { data } = useQuery({ queryKey: ["home-all-products"], queryFn: () => api.get("/products", { params: { limit: 200, sort: "brand" } }).then((r) => r.data) });
-  const all = useMemo(() => data?.items || [], [data]);
+  const { data } = useQuery({ queryKey: ["home-biz-products", tab], queryFn: () => api.get("/products", { params: tab === "all" ? { featured: true, limit: 8, sort: "brand" } : { category: tab, limit: 8, sort: "brand" } }).then((r) => r.data), placeholderData: (prev) => prev });
+  const { data: brandList = [] } = useQuery({ queryKey: ["brands"], queryFn: () => api.get("/brands").then((r) => r.data) });
   const tabs = cats.filter((c) => c.product_count > 0);
-  const list = useMemo(() => {
-    const l = tab === "all" ? [...all.filter((p) => p.featured), ...all.filter((p) => !p.featured)] : all.filter((p) => p.category === tab);
-    return l.slice(0, 8);
-  }, [all, tab]);
-  const brands = [...new Set(all.map((p) => p.brand_name).filter(Boolean))];
+  const list = data?.items || [];
+  const brands = brandList.filter((b) => b.product_count > 0).map((b) => b.name);
+  const totalAll = tabs.reduce((n, c) => n + c.product_count, 0);
 
   return (
     <section data-testid="home-products" className="bg-[#f4f6fa] text-slate-900 py-24 md:py-28">
@@ -64,7 +62,7 @@ export const BusinessProducts = ({ cats }) => {
           {list.map((p, i) => <Reveal key={p.slug} delay={(i % 4) * 0.06} className="h-full"><BusinessCard p={p} /></Reveal>)}
         </div>
         <div className="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-6 py-5">
-          <p className="text-sm text-slate-600"><span className="font-semibold text-[#0a1a3a]">{data?.total ?? 0} products</span> across {tabs.length} categories · Request any model on quotation</p>
+          <p className="text-sm text-slate-600"><span className="font-semibold text-[#0a1a3a]">{totalAll} products</span> across {tabs.length} categories · Request any model on quotation</p>
           <div className="flex gap-3">
             <Link to={tab === "all" ? "/products" : `/products?category=${tab}`} data-testid="biz-view-catalogue" className="inline-flex items-center gap-2 rounded-full bg-[#0a1a3a] px-6 py-3 text-sm font-semibold text-white hover:bg-[#1e5bd8] transition-colors">View full catalogue <ArrowRight className="h-4 w-4" /></Link>
             <Link to="/quote" className="inline-flex items-center gap-2 rounded-full border border-slate-300 px-6 py-3 text-sm font-semibold text-[#0a1a3a] hover:border-[#1e5bd8]">Request quote <ArrowUpRight className="h-4 w-4" /></Link>
