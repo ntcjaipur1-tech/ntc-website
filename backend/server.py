@@ -371,6 +371,20 @@ async def list_products(q: Optional[str] = None, category: Optional[str] = None,
     return {"total": total, "items": items}
 
 
+@api.get("/products/hero")
+async def hero_products():
+    pipeline = [
+        {"$match": {"images.0": {"$exists": True}, "short_description": {"$nin": [None, ""]}}},
+        {"$addFields": {"_nspecs": {"$size": {"$ifNull": ["$specs", []]}}}},
+        {"$sort": {"showcase": -1, "featured": -1, "showcase_order": 1, "_nspecs": -1, "name": 1}},
+        {"$group": {"_id": "$category", "doc": {"$first": "$$ROOT"}}},
+        {"$replaceRoot": {"newRoot": "$doc"}},
+        {"$project": {"_id": 0, "_nspecs": 0}},
+        {"$sort": {"category_name": 1}},
+    ]
+    return await db.products.aggregate(pipeline).to_list(50)
+
+
 @api.get("/products/compare")
 async def compare_products(slugs: str):
     lst = [s for s in slugs.split(",") if s][:4]
