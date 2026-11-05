@@ -380,9 +380,22 @@ async def hero_products():
         {"$group": {"_id": "$category", "doc": {"$first": "$$ROOT"}}},
         {"$replaceRoot": {"newRoot": "$doc"}},
         {"$project": {"_id": 0, "_nspecs": 0, "_pick": 0}},
-        {"$sort": {"category_name": 1}},
     ]
-    return await db.products.aggregate(pipeline).to_list(50)
+    items = await db.products.aggregate(pipeline).to_list(50)
+    cfg = await db.settings.find_one({"key": "hero_order"}, {"_id": 0}) or {}
+    order = {s: i for i, s in enumerate(cfg.get("value", []))}
+    items.sort(key=lambda p: (order.get(p["category"], len(order)), p.get("category_name", "")))
+    return items
+
+
+class HeroOrderIn(BaseModel):
+    categories: List[str]
+
+
+@api.put("/admin/hero-order")
+async def set_hero_order(body: HeroOrderIn, user=Depends(get_current_admin)):
+    await db.settings.update_one({"key": "hero_order"}, {"$set": {"value": body.categories[:100], "updated_at": now_iso()}}, upsert=True)
+    return {"ok": True}
 
 
 class HeroPickIn(BaseModel):
