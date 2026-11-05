@@ -110,7 +110,7 @@ export default function Catalogue() {
           <div className="mb-6 flex flex-wrap items-center gap-3">
             <Sheet>
               <SheetTrigger asChild><button data-testid="mobile-filters-button" className="lg:hidden btn-ghost !py-2 !px-4"><SlidersHorizontal className="h-4 w-4" />Filters</button></SheetTrigger>
-              <SheetContent side="left" className="bg-[#050a18] border-white/10 overflow-y-auto"><SheetTitle className="mb-6 text-white">Filters</SheetTitle><Filters {...filterProps} /></SheetContent>
+              <SheetContent side="left" className="bg-[#061334] border-white/10 overflow-y-auto"><SheetTitle className="mb-6 text-white">Filters</SheetTitle><Filters {...filterProps} /></SheetContent>
             </Sheet>
             <span data-testid="catalogue-result-count" className="font-mono text-xs text-slate-400">{data?.total ?? 0} product series</span>
             {active.map((a) => (

@@ -80,7 +80,7 @@ export default function ProductDetail() {
             <Tabs defaultValue="overview" className="mt-12">
               <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-white/[0.03] border border-white/5 p-1 rounded-xl">
                 {["overview", "specifications", "features", "applications", "downloads", "faqs"].map((t) => (
-                  <TabsTrigger key={t} value={t} data-testid={`product-tab-${t}`} className="capitalize rounded-lg data-[state=active]:bg-[color:var(--ntc-sky)] data-[state=active]:text-[#04101f]">{t === "faqs" ? "FAQs" : t}</TabsTrigger>
+                  <TabsTrigger key={t} value={t} data-testid={`product-tab-${t}`} className="capitalize rounded-lg data-[state=active]:bg-[color:var(--ntc-sky)] data-[state=active]:text-[#061334]">{t === "faqs" ? "FAQs" : t}</TabsTrigger>
                 ))}
               </TabsList>
               <TabsContent value="overview" className="mt-6"><p data-testid="product-overview" className="whitespace-pre-line text-sm leading-relaxed text-slate-300">{p.overview || "Overview not added yet. Contact NTC for full product information."}</p></TabsContent>
@@ -123,7 +123,7 @@ export default function ProductDetail() {
       </div>
 
       <Dialog open={quoteOpen} onOpenChange={setQuoteOpen}>
-        <DialogContent data-testid="product-quote-dialog" className="max-w-2xl bg-[#071027] border-[rgba(92,200,240,0.2)] max-h-[90vh] overflow-y-auto">
+        <DialogContent data-testid="product-quote-dialog" className="max-w-2xl bg-[#081738] border-[rgba(98,196,236,0.2)] max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle className="text-white">Request quote · {p.name}</DialogTitle></DialogHeader>
           <QuoteForm product={p} source="product_page" testPrefix="product-quote" />
         </DialogContent>

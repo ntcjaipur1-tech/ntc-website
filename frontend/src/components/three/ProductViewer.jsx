@@ -51,7 +51,7 @@ const Loader = () => <Html center><div className="font-mono text-xs text-[color:
 
 const ToolBtn = ({ onClick, label, testid, active, children }) => (
   <button type="button" onClick={onClick} title={label} aria-label={label} data-testid={testid}
-    className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${active ? "bg-[color:var(--ntc-sky)] text-[#04101f] border-transparent" : "border-white/10 bg-[#050a18]/70 text-slate-200 hover:border-[color:var(--ntc-sky)] hover:text-white"}`}>
+    className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${active ? "bg-[color:var(--ntc-sky)] text-[#061334] border-transparent" : "border-white/10 bg-[#061334]/70 text-slate-200 hover:border-[color:var(--ntc-sky)] hover:text-white"}`}>
     {children}
   </button>
 );
@@ -89,23 +89,23 @@ export const ProductViewer = ({ product, shape }) => {
   const show3d = mode === "3d" && webgl && !failed;
 
   return (
-    <div ref={wrap} data-testid="product-3d-viewer" className={`relative overflow-hidden rounded-3xl border border-[rgba(92,200,240,0.18)] bg-[radial-gradient(ellipse_at_50%_30%,#12245a_0%,#071027_55%,#040914_100%)] ${full ? "h-screen w-screen rounded-none" : "aspect-square lg:aspect-[1/1.02]"}`}>
+    <div ref={wrap} data-testid="product-3d-viewer" className={`relative overflow-hidden rounded-3xl border border-[rgba(98,196,236,0.18)] bg-[radial-gradient(ellipse_at_50%_30%,#173074_0%,#081738_55%,#04102b_100%)] ${full ? "h-screen w-screen rounded-none" : "aspect-square lg:aspect-[1/1.02]"}`}>
       <div className="absolute inset-0 grid-bg opacity-40 pointer-events-none" />
       {show3d ? (
         <ViewerBoundary onFail={() => setFailed(true)}>
           <Canvas shadows dpr={[1, 2]} camera={{ position: shape === "light" ? [5.6, 3.6, 6.2] : [5, 3.2, 5.6], fov: 38 }} data-testid="product-3d-canvas" className="!absolute inset-0">
             <ambientLight intensity={bright ? 0.55 : 0.25} />
-            <hemisphereLight args={["#bcd8ff", "#0a1430", bright ? 0.6 : 0.3]} />
+            <hemisphereLight args={["#bcd8ff", "#0c1d4a", bright ? 0.6 : 0.3]} />
             <spotLight position={[5, 8, 5]} angle={0.45} penumbra={0.7} intensity={bright ? 95 : 50} castShadow shadow-mapSize={[1024, 1024]} />
-            <pointLight position={[-4, 2.5, -3]} color="#5cc8f0" intensity={bright ? 40 : 25} />
-            <pointLight position={[4, 1.5, -4]} color="#b06fb5" intensity={bright ? 25 : 15} />
+            <pointLight position={[-4, 2.5, -3]} color="#62c4ec" intensity={bright ? 40 : 25} />
+            <pointLight position={[4, 1.5, -4]} color="#a866ac" intensity={bright ? 25 : 15} />
             <Suspense fallback={<Loader />}>
               <group position={[0, shape === "light" ? -1.6 : -0.9, 0]}>
                 <Wireframe on={wire}>{glb ? <GLBModel url={glb} /> : <Center disableY><Shape /></Center>}</Wireframe>
                 <ContactShadows position={[0, -0.01, 0]} opacity={0.65} scale={9} blur={2.6} far={4} color="#000814" />
                 <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
                   <ringGeometry args={[2.3, 2.34, 96]} />
-                  <meshBasicMaterial color="#5cc8f0" transparent opacity={0.45} toneMapped={false} />
+                  <meshBasicMaterial color="#62c4ec" transparent opacity={0.45} toneMapped={false} />
                 </mesh>
               </group>
             </Suspense>
@@ -119,7 +119,7 @@ export const ProductViewer = ({ product, shape }) => {
         </div>
       )}
 
-      <div className="absolute left-4 top-4 flex items-center gap-2 rounded-full bg-[#050a18]/70 border border-white/10 px-3 py-1.5 font-mono text-[10px] uppercase tracking-widest text-[color:var(--ntc-sky)]">
+      <div className="absolute left-4 top-4 flex items-center gap-2 rounded-full bg-[#061334]/70 border border-white/10 px-3 py-1.5 font-mono text-[10px] uppercase tracking-widest text-[color:var(--ntc-sky)]">
         <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--ntc-sky)] animate-pulse" />
         {show3d ? (glb ? "Interactive 3D model" : "Representative 3D model") : "Product photos"}
       </div>
@@ -131,7 +131,7 @@ export const ProductViewer = ({ product, shape }) => {
       </div>
 
       {show3d ? (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 rounded-xl bg-[#050a18]/60 backdrop-blur-md border border-white/10 p-1.5">
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 rounded-xl bg-[#061334]/60 backdrop-blur-md border border-white/10 p-1.5">
           <ToolBtn testid="viewer-autorotate-button" label={auto ? "Pause rotation" : "Auto rotate"} active={auto} onClick={() => setAuto(!auto)}>{auto ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}</ToolBtn>
           <ToolBtn testid="viewer-zoom-in-button" label="Zoom in" onClick={() => zoom(0.82)}><ZoomIn className="h-4 w-4" /></ToolBtn>
           <ToolBtn testid="viewer-zoom-out-button" label="Zoom out" onClick={() => zoom(1.22)}><ZoomOut className="h-4 w-4" /></ToolBtn>
@@ -142,7 +142,7 @@ export const ProductViewer = ({ product, shape }) => {
       ) : images.length > 1 && (
         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
           {images.map((im, i) => (
-            <button key={im} data-testid={`viewer-thumb-${i}`} onClick={() => setImgIdx(i)} className={`h-14 w-14 rounded-lg overflow-hidden border bg-[#050a18] ${i === imgIdx ? "border-[color:var(--ntc-sky)]" : "border-white/10"}`}>
+            <button key={im} data-testid={`viewer-thumb-${i}`} onClick={() => setImgIdx(i)} className={`h-14 w-14 rounded-lg overflow-hidden border bg-[#061334] ${i === imgIdx ? "border-[color:var(--ntc-sky)]" : "border-white/10"}`}>
               <img src={fileUrl(im)} alt="" className="h-full w-full object-contain" />
             </button>
           ))}

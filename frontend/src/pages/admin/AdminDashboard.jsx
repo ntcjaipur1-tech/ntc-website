@@ -12,7 +12,7 @@ const Stat = ({ icon: I, label, value, testid, accent = "var(--ntc-sky)" }) => (
   </div>
 );
 
-const tip = { contentStyle: { background: "#0a1430", border: "1px solid rgba(92,200,240,0.25)", borderRadius: 10, color: "#fff" } };
+const tip = { contentStyle: { background: "#0c1d4a", border: "1px solid rgba(98,196,236,0.25)", borderRadius: 10, color: "#fff" } };
 
 export default function AdminDashboard() {
   const { data } = useQuery({ queryKey: ["analytics"], queryFn: () => api.get("/admin/analytics").then((r) => r.data) });
@@ -35,15 +35,15 @@ export default function AdminDashboard() {
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data?.timeline || []}>
                 <defs>
-                  <linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#5cc8f0" stopOpacity={0.5} /><stop offset="100%" stopColor="#5cc8f0" stopOpacity={0} /></linearGradient>
-                  <linearGradient id="gi" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#b06fb5" stopOpacity={0.6} /><stop offset="100%" stopColor="#b06fb5" stopOpacity={0} /></linearGradient>
+                  <linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#62c4ec" stopOpacity={0.5} /><stop offset="100%" stopColor="#62c4ec" stopOpacity={0} /></linearGradient>
+                  <linearGradient id="gi" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#a866ac" stopOpacity={0.6} /><stop offset="100%" stopColor="#a866ac" stopOpacity={0} /></linearGradient>
                 </defs>
                 <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
                 <XAxis dataKey="date" tickFormatter={(d) => d.slice(5)} stroke="#64748b" fontSize={11} />
                 <YAxis stroke="#64748b" fontSize={11} allowDecimals={false} />
                 <Tooltip {...tip} />
-                <Area type="monotone" dataKey="views" stroke="#5cc8f0" fill="url(#gv)" strokeWidth={2} />
-                <Area type="monotone" dataKey="inquiries" stroke="#b06fb5" fill="url(#gi)" strokeWidth={2} />
+                <Area type="monotone" dataKey="views" stroke="#62c4ec" fill="url(#gv)" strokeWidth={2} />
+                <Area type="monotone" dataKey="inquiries" stroke="#a866ac" fill="url(#gi)" strokeWidth={2} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -56,7 +56,7 @@ export default function AdminDashboard() {
                 <XAxis dataKey="status" stroke="#64748b" fontSize={11} />
                 <YAxis stroke="#64748b" fontSize={11} allowDecimals={false} />
                 <Tooltip {...tip} cursor={{ fill: "rgba(255,255,255,0.03)" }} />
-                <Bar dataKey="count" fill="#1e5bd8" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="count" fill="#0f4fb0" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

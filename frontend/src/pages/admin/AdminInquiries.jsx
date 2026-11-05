@@ -56,7 +56,7 @@ export default function AdminInquiries() {
       <AdminTitle title="Quotations & Inquiries" text="Track every quotation request from first contact to order." />
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2 glass rounded-xl px-4 flex-1 min-w-[220px] max-w-md"><Search className="h-4 w-4 text-slate-400" /><input data-testid="inquiries-search-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, company, phone, ref…" className="flex-1 bg-transparent py-2.5 text-sm text-white outline-none" /></div>
-        <div className="flex flex-wrap gap-1.5">{["", ...STATUSES].map((s) => <button key={s || "all"} data-testid={`inquiries-filter-${s || "all"}`} onClick={() => setStatus(s)} className={`rounded-full px-3 py-1.5 text-xs capitalize ${status === s ? "bg-[color:var(--ntc-sky)] text-[#04101f]" : "bg-white/5 text-slate-300"}`}>{s || "All"}</button>)}</div>
+        <div className="flex flex-wrap gap-1.5">{["", ...STATUSES].map((s) => <button key={s || "all"} data-testid={`inquiries-filter-${s || "all"}`} onClick={() => setStatus(s)} className={`rounded-full px-3 py-1.5 text-xs capitalize ${status === s ? "bg-[color:var(--ntc-sky)] text-[#061334]" : "bg-white/5 text-slate-300"}`}>{s || "All"}</button>)}</div>
       </div>
       <div className="overflow-x-auto rounded-2xl border border-white/10">
         <table className="w-full min-w-[820px] text-sm">
@@ -77,7 +77,7 @@ export default function AdminInquiries() {
         </table>
       </div>
       <Sheet open={!!sel} onOpenChange={(o) => !o && setSel(null)}>
-        <SheetContent className="w-full sm:max-w-lg bg-[#050a18] border-white/10 overflow-y-auto">
+        <SheetContent className="w-full sm:max-w-lg bg-[#061334] border-white/10 overflow-y-auto">
           <SheetTitle className="sr-only">Inquiry detail</SheetTitle>
           {sel && <Detail key={sel.id} inq={sel} onUpdated={(d) => { setSel(d); qc.invalidateQueries({ queryKey: ["admin-inquiries"] }); }} onClose={() => { setSel(null); qc.invalidateQueries({ queryKey: ["admin-inquiries"] }); }} />}
         </SheetContent>

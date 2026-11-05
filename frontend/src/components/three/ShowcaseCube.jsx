@@ -39,8 +39,8 @@ function makeTexture(product, onReady) {
     const g = ctx.createLinearGradient(0, 0, 0, 768);
     g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#eef2f8");
     ctx.fillStyle = g; ctx.fillRect(0, 0, 768, 768);
-    ctx.fillStyle = "#1e5bd8"; ctx.fillRect(0, 0, 768, 8);
-    ctx.font = "600 22px 'JetBrains Mono', monospace"; ctx.fillStyle = "#1e5bd8";
+    ctx.fillStyle = "#0f4fb0"; ctx.fillRect(0, 0, 768, 8);
+    ctx.font = "600 22px 'JetBrains Mono', monospace"; ctx.fillStyle = "#0f4fb0";
     ctx.fillText((product.category_name || "").toUpperCase(), 44, 64);
     ctx.textAlign = "right"; ctx.fillStyle = "#64748b";
     ctx.fillText((product.brand_name || "").toUpperCase(), 724, 64); ctx.textAlign = "left";
@@ -50,8 +50,8 @@ function makeTexture(product, onReady) {
       const w = img.width * k, h = img.height * k;
       ctx.drawImage(img, box.x + (box.w - w) / 2, box.y + (box.h - h) / 2, w, h);
     }
-    ctx.fillStyle = "#0a1a3a"; ctx.fillRect(0, 568, 768, 200);
-    ctx.fillStyle = "#5cc8f0"; ctx.font = "500 22px 'JetBrains Mono', monospace";
+    ctx.fillStyle = "#0a2a66"; ctx.fillRect(0, 568, 768, 200);
+    ctx.fillStyle = "#62c4ec"; ctx.font = "500 22px 'JetBrains Mono', monospace";
     ctx.fillText(product.model || "", 44, 618);
     ctx.fillStyle = "#ffffff"; ctx.font = "600 38px Outfit, sans-serif";
     wrap(ctx, product.name, 44, 670, 680, 46, 2);
@@ -159,16 +159,16 @@ export default function ShowcaseCube({ products, onSelect }) {
       <Canvas dpr={mobile ? [1, 1.4] : [1, 2]} frameloop={visible ? "always" : "never"} camera={{ position: [0, 0.3, mobile ? 7.4 : 6.6], fov: 36 }} gl={{ antialias: true, powerPreference: "high-performance" }} shadows={!mobile} data-testid="showcase-cube-canvas">
         <ambientLight intensity={0.55} />
         <directionalLight position={[4, 7, 5]} intensity={1.7} castShadow={!mobile} shadow-mapSize={[1024, 1024]} />
-        <pointLight position={[-5, 1, 3]} intensity={18} color="#1e5bd8" />
-        <pointLight position={[5, -2, -3]} intensity={12} color="#5cc8f0" />
+        <pointLight position={[-5, 1, 3]} intensity={18} color="#0f4fb0" />
+        <pointLight position={[5, -2, -3]} intensity={12} color="#62c4ec" />
         <Environment resolution={mobile ? 128 : 256} frames={1}>
           <Lightformer intensity={2.2} position={[0, 4, 3]} scale={[8, 2, 1]} />
           <Lightformer intensity={1.4} color="#9cc8ff" position={[-5, 1, -2]} rotation-y={Math.PI / 2} scale={[6, 3, 1]} />
           <Lightformer intensity={1.2} position={[5, 0, 2]} rotation-y={-Math.PI / 2} scale={[6, 3, 1]} />
-          <Lightformer intensity={0.8} color="#1e5bd8" position={[0, -4, 0]} rotation-x={Math.PI / 2} scale={[10, 10, 1]} />
+          <Lightformer intensity={0.8} color="#0f4fb0" position={[0, -4, 0]} rotation-x={Math.PI / 2} scale={[10, 10, 1]} />
         </Environment>
         <Cube products={products} drag={drag} onSelect={onSelect} onHover={setHover} />
-        <ContactShadows position={[0, -2.35, 0]} opacity={0.38} scale={10} blur={2.8} far={4.5} resolution={mobile ? 256 : 512} color="#0a1a3a" />
+        <ContactShadows position={[0, -2.35, 0]} opacity={0.38} scale={10} blur={2.8} far={4.5} resolution={mobile ? 256 : 512} color="#0a2a66" />
       </Canvas>
     </div>
   );

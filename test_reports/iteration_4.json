@@ -1,0 +1,39 @@
+{
+  "summary": "Iteration 4 tested series grouping on the backend and frontend. Backend: wrote tests/test_series_grouping.py with 12 tests, all passing. The full suite (excluding chat SSE) passes 65 of 65. All 937 products have series and series_name. group=true returns 375 series with no duplicate series, and the variant_count values add up to 937. Grouping works with category, brand, q (TWCT) and spec filters; for spec, the variant counts add up to the ungrouped total. skip/limit pagination is consistent. The ungrouped response has not changed. The MiBRX variants endpoint returns 30 items with series_name 'MiBRX Series'. An unknown slug returns 404 from /variants. /related returns at most 4 items, none from the product's own series and no two from the same series. Admin create and update set series automatically (checked with a TEST_ product, which was then deleted). Auth: login sets httpOnly cookies, and CORS allows credentials for the explicit origin. Frontend: the catalogue shows '375 product series'; Load more goes from 36 to 72; with the PLCs filter it shows 11 series; the DIGIX card reads 'DIGIX Compact PLC' with an '8 models' badge; searching TWCT returns 1 series card with 17 models. Product page: MiBRX shows a selector with 30 models and a search box; filtering by RO04 leaves 2 options; clicking one opens the variant page and updates the title, model and datasheet, and the active chip is highlighted. DIGIX (8 models) has no search box. MM3030-4 (no variants) shows no selector. Home: hovering PLCs in the mega menu shows 6 grouped series with model counts; the PLCs tab in the business section shows grouped cards with model badges; clicking a hero cube chip opens the preview. Mobile 390: no horizontal overflow, and the selector wraps well. A few minor UX and data-heuristic issues are listed below.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "series_of() heuristic (server.py:481)", "issue": "Taking the first letters-and-digits token of the model splits or over-groups some series. MiBRX 2M/4M/6M modular PLCs (models '2M', '4M', '6M') become 3 separate series instead of joining selec-plcs-mibrx. Selec static voltage regulators split into numeric series '22', '7' and '2' (from 22.5kVA and similar), separate from 'sine'. multispan-process-controllers-cc mixes a current controller, Cryo models and temperature controllers. selec-energy-power-meters-am contains 7 different product types. Because of this, DIGIX /related shows MiBRX Modular PLC, MiBRX 2M and MiBRX 4M (3 MiBRX-family cards)."},
+      {"endpoint": "GET /api/products?featured=true&group=true", "issue": "variant_count only counts featured variants, so the 'All products' tab on Home shows no model badges even for series that have many models."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ModelSelector", "issue": "The options box is max-h-44 with scrolling. After choosing a variant that sits low in the list (for example MiBRX-SC-RO04, about the 25th of 30), the highlighted active chip is below the visible area, so the user sees no highlight. Fix: scroll the active chip into view on mount, or list it first.", "selector": "[data-testid=model-selector]", "priority": "LOW"},
+      {"component": "lib/content.js displayName", "issue": "base.toLowerCase().includes(prefix) does a substring match: 'EXP' matches 'Expansion', so the EXP FLEX series card reads just 'Expansion Module' with no series prefix. Use a word-boundary match.", "selector": "[data-testid=product-card-link-exp-flex-2m-expansion-module]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Catalogue filters", "issues": ["The sidebar category counts are product counts (PLCs 53), but the results header says '11 product series'. Users may find the mismatch confusing; consider labelling them 'products' or showing series counts."]},
+      {"screen": "Home business cards", "issues": ["The card title uses the series name, but the subline shows the representative's model (for example 'DIGIX-2 · 8 models'). The catalogue card shows 'DIGIX Series · 8 models' instead, so the two are inconsistent."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_series_grouping.py", "/app/test_reports/pytest/pytest_results.xml", "/app/test_reports/pytest/series_results.xml"],
+  "action_items": [
+    "Optional: scroll the active model chip into view in ModelSelector",
+    "Fix the displayName prefix check to use word boundaries (EXP / Expansion)",
+    "Optional: refine the series heuristic or add manual overrides (MiBRX 2M/4M/6M, voltage regulator kVA models, mixed CC and AM groups)",
+    "Optional: align the catalogue filter counts with the series wording"
+  ],
+  "critical_code_review_comments": [
+    "list_products group pipeline: the representative is chosen by featured, then has image, then number of specs, then name. That works, but q matches are applied before grouping, so variant_count reflects only the matching variants. This is acceptable but should be documented.",
+    "related_products scans at most 200 products in the category that have images, without sorting, so the results are arbitrary and can include near-duplicate families.",
+    "Each grouped request runs an aggregation over the full collection with no caching. That is fine at 937 docs, but add an index on series."
+  ],
+  "updated_files": ["/app/backend/tests/test_series_grouping.py"],
+  "success_rate": {"backend": "100%", "frontend": "100% of core flows (2 minor UX bugs)"},
+  "seed_data_creation": "One TEST_Series Probe product was created through admin and deleted by its id. No imported products were touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The slug placeholder in the request (ntc-automation--9m81odjd) is the preview host, not a product. Real slugs to use: mibrx-modular-plc (30 models, representative of selec-plcs-mibrx), mibrx-sc-ro04-digital-output-miniature-io-card, digix-2-compact-plc (DIGIX representative, 8 models), and mm3030-4-compact-plc (no variants). Run the suite with: cd /app/backend && REACT_APP_BACKEND_URL=<url> pytest tests/ -k 'not test_chat_sse' (xdist is configured in pytest.ini; do not pass -p no:xdist)."
+}

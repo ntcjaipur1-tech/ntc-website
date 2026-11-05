@@ -7,7 +7,7 @@ const M = {
   terminal: { color: "#2a3146", metalness: 0.3, roughness: 0.6 },
 };
 const Mat = ({ m }) => <meshStandardMaterial {...m} />;
-const Glow = ({ c = "#5cc8f0", i = 2.2 }) => <meshStandardMaterial color={c} emissive={c} emissiveIntensity={i} toneMapped={false} />;
+const Glow = ({ c = "#62c4ec", i = 2.2 }) => <meshStandardMaterial color={c} emissive={c} emissiveIntensity={i} toneMapped={false} />;
 
 const Terminals = ({ count, y, z, width }) => (
   <group>
@@ -27,7 +27,7 @@ const PLC = () => (
     {Array.from({ length: 8 }).map((_, i) => (
       <mesh key={i} position={[-0.85 + i * 0.24, 0.95, 0.52]}><boxGeometry args={[0.08, 0.06, 0.02]} />{i % 3 === 0 ? <Glow c="#4ade80" /> : <Glow />}</mesh>
     ))}
-    <mesh position={[-0.75, 0.65, 0.52]}><boxGeometry args={[0.5, 0.18, 0.02]} /><Glow c="#1e5bd8" i={1.2} /></mesh>
+    <mesh position={[-0.75, 0.65, 0.52]}><boxGeometry args={[0.5, 0.18, 0.02]} /><Glow c="#0f4fb0" i={1.2} /></mesh>
     <Terminals count={12} y={1.52} z={0.35} width={2.2} />
     <Terminals count={12} y={0.08} z={0.35} width={2.2} />
     <RoundedBox args={[0.7, 1.6, 1]} radius={0.05} position={[1.6, 0.8, 0]} castShadow><Mat m={M.shell} /></RoundedBox>
@@ -50,7 +50,7 @@ const VFD = () => (
     {Array.from({ length: 9 }).map((_, i) => (
       <mesh key={i} position={[-0.6 + i * 0.15, 1.2, -0.62]} castShadow><boxGeometry args={[0.05, 2.2, 0.18]} /><Mat m={M.metal} /></mesh>
     ))}
-    <mesh position={[0, 0.06, 0.4]}><boxGeometry args={[1.42, 0.12, 0.3]} /><Glow c="#1e5bd8" i={0.8} /></mesh>
+    <mesh position={[0, 0.06, 0.4]}><boxGeometry args={[1.42, 0.12, 0.3]} /><Glow c="#0f4fb0" i={0.8} /></mesh>
   </group>
 );
 
@@ -59,7 +59,7 @@ const HMI = () => (
     <RoundedBox args={[3, 2.1, 0.35]} radius={0.08} position={[0, 1.1, 0]} castShadow receiveShadow><Mat m={M.dark} /></RoundedBox>
     <mesh position={[0, 1.15, 0.18]}><boxGeometry args={[2.6, 1.6, 0.02]} /><meshStandardMaterial color="#0b1f4d" emissive="#123a8a" emissiveIntensity={0.8} /></mesh>
     {[[-0.75, 1.45, 0.9, 0.5], [0.45, 1.45, 1.1, 0.5], [-0.3, 0.8, 1.8, 0.55]].map(([x, y, w, h], i) => (
-      <mesh key={i} position={[x, y, 0.2]}><boxGeometry args={[w, h, 0.01]} /><Glow c={i === 1 ? "#b06fb5" : "#5cc8f0"} i={0.9} /></mesh>
+      <mesh key={i} position={[x, y, 0.2]}><boxGeometry args={[w, h, 0.01]} /><Glow c={i === 1 ? "#a866ac" : "#62c4ec"} i={0.9} /></mesh>
     ))}
     <mesh position={[1.25, 0.8, 0.2]}><circleGeometry args={[0.16, 32]} /><Glow c="#4ade80" i={1.5} /></mesh>
     <mesh position={[0, 1.1, -0.35]} castShadow><boxGeometry args={[2.4, 1.6, 0.35]} /><Mat m={M.terminal} /></mesh>
@@ -152,7 +152,7 @@ const Light = () => (
   <group>
     <mesh position={[0, 0.08, 0]} castShadow><cylinderGeometry args={[0.45, 0.55, 0.16, 40]} /><Mat m={M.dark} /></mesh>
     <mesh position={[0, 0.4, 0]}><cylinderGeometry args={[0.08, 0.08, 0.5, 16]} /><Mat m={M.metal} /></mesh>
-    {["#ef4444", "#f59e0b", "#22c55e", "#5cc8f0"].map((c, i) => (
+    {["#ef4444", "#f59e0b", "#22c55e", "#62c4ec"].map((c, i) => (
       <group key={c} position={[0, 0.85 + i * 0.55, 0]}>
         <mesh castShadow><cylinderGeometry args={[0.34, 0.34, 0.5, 40]} /><meshStandardMaterial color={c} emissive={c} emissiveIntensity={i === 3 ? 1.6 : 0.5} transparent opacity={0.88} /></mesh>
         <mesh position={[0, 0.27, 0]}><cylinderGeometry args={[0.36, 0.36, 0.04, 40]} /><Mat m={M.metal} /></mesh>

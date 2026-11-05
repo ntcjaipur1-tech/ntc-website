@@ -20,7 +20,7 @@ const Categories = ({ cats }) => (
           <Link to={`/products?category=${c.slug}`} data-testid={`category-card-${c.slug}`} className="group relative flex h-full min-h-[180px] flex-col justify-between overflow-hidden rounded-2xl glass card-hover p-6">
             <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[color:var(--ntc-royal)]/20 blur-3xl transition-opacity group-hover:opacity-100 opacity-50" />
             <div className="flex items-start justify-between">
-              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-[#1e5bd8]/30 to-[#b06fb5]/20 border border-white/10"><I className="h-6 w-6 text-[color:var(--ntc-sky)]" strokeWidth={1.5} /></span>
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-[#0f4fb0]/30 to-[#a866ac]/20 border border-white/10"><I className="h-6 w-6 text-[color:var(--ntc-sky)]" strokeWidth={1.5} /></span>
               <ArrowUpRight className="h-5 w-5 text-slate-500 transition-[color,transform] group-hover:text-white group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </div>
             <div className="mt-8">
@@ -40,7 +40,7 @@ const About = () => (
     <Reveal className="lg:col-span-6 relative">
       <div className="relative overflow-hidden rounded-3xl border border-white/10">
         <img src={IMAGES.about} alt="Engineer working on automation" className="h-[460px] w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#050a18] via-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#061334] via-transparent" />
       </div>
       <div className="glass absolute -bottom-8 right-4 md:-right-6 rounded-2xl p-5 w-64">
         <div className="eyebrow">Based in</div>
@@ -70,7 +70,7 @@ const Industries = () => (
         <Reveal key={ind.slug} delay={(i % 4) * 0.07}>
           <Link to={`/industries#${ind.slug}`} data-testid={`industry-tile-${ind.slug}`} className="group relative block aspect-[3/4] overflow-hidden rounded-2xl border border-white/10">
             <img src={ind.image} alt={ind.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#050a18] via-[#050a18]/50 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#061334] via-[#061334]/50 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-5">
               <ind.icon className="h-5 w-5 text-[color:var(--ntc-sky)]" />
               <h3 className="mt-2 font-display text-lg font-semibold text-white">{ind.name}</h3>
@@ -93,7 +93,7 @@ const Why = () => (
       </div>
       <div className="lg:col-span-8 grid sm:grid-cols-2 gap-px rounded-2xl overflow-hidden border border-white/10 bg-white/10">
         {WHY.map((w, i) => (
-          <div key={w.title} data-testid={`why-item-${i}`} className="group bg-[#050a18] p-8 transition-colors hover:bg-[#0a1638]">
+          <div key={w.title} data-testid={`why-item-${i}`} className="group bg-[#061334] p-8 transition-colors hover:bg-[#0e2050]">
             <div className="font-mono text-xs text-[color:var(--ntc-sky)]">0{i + 1}</div>
             <h3 className="mt-4 font-display text-xl font-semibold text-white">{w.title}</h3>
             <p className="mt-3 text-sm text-[color:var(--ntc-muted)] leading-relaxed">{w.text}</p>

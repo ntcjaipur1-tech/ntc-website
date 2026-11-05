@@ -14,11 +14,11 @@ const Editor = ({ kind, item, onDone }) => {
     try { item?.id ? await api.put(`/admin/${kind}/${item.id}`, body) : await api.post(`/admin/${kind}`, body); toast.success("Saved"); onDone(true); } catch (e) { toast.error(formatApiError(e)); }
   };
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[color:var(--ntc-sky)]/30 bg-[#0a1430] p-3">
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[color:var(--ntc-sky)]/30 bg-[#0c1d4a] p-3">
       <input data-testid={`${kind}-name-input`} className="input-dark flex-1 min-w-[140px]" placeholder="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
       <input data-testid={`${kind}-description-input`} className="input-dark flex-[2] min-w-[180px]" placeholder="Description" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
       {kind === "categories" && <select className="input-dark !w-auto" value={f.icon} onChange={(e) => setF({ ...f, icon: e.target.value })}>{Object.keys(ICONS).map((k) => <option key={k}>{k}</option>)}</select>}
-      <button data-testid={`${kind}-save-button`} onClick={save} className="rounded-lg bg-[color:var(--ntc-sky)] p-2.5 text-[#04101f]"><Check className="h-4 w-4" /></button>
+      <button data-testid={`${kind}-save-button`} onClick={save} className="rounded-lg bg-[color:var(--ntc-sky)] p-2.5 text-[#061334]"><Check className="h-4 w-4" /></button>
       <button onClick={() => onDone(false)} className="rounded-lg p-2.5 text-slate-400 hover:bg-white/5"><X className="h-4 w-4" /></button>
     </div>
   );

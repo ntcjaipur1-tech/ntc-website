@@ -32,6 +32,10 @@ Premium industrial automation website + B2B platform for NTC, Jaipur: dark navy/
 - Catalogue Load more pagination; AI context ranks matching products and includes a full model index; chat bold links fixed; server file cache for images
 - Homepage category bar under the navbar (white strip like the reference) with a hover mega menu of products; empty categories hidden
 
+## Iteration 4-5 (2026-06)
+- Series grouping: series/series_name fields, /products?group=true aggregation with variant_count, /products/{slug}/variants, a model selector on product pages, "N models" badges, related products from other series (tested iteration_4, 100%)
+- Theme recoloured to the NTC logo palette: deep royal navy #061334, logo mauve #a866ac, royal #0f4fb0, sky #62c4ec; mauve to sky gradient buttons, headline and header line
+
 ## Backlog
 - P1: Quotation PDF generation, WhatsApp follow-up reminders, repeat-order reminders
 - P1: Bulk product import (CSV), real brand logos

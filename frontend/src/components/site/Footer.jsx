@@ -8,7 +8,7 @@ import { CONTACT, api, waLink } from "@/lib/api";
 export const Footer = () => {
   const { data: cats = [] } = useQuery({ queryKey: ["categories"], queryFn: () => api.get("/categories").then((r) => r.data) });
   return (
-    <footer data-testid="site-footer" className="relative mt-24 border-t border-[rgba(92,200,240,0.12)] bg-[#040814] pb-28 md:pb-12">
+    <footer data-testid="site-footer" className="relative mt-24 border-t border-[rgba(98,196,236,0.12)] bg-[#050f2a] pb-28 md:pb-12">
       <div className="h-px w-full brand-gradient-bar opacity-60" />
       <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-8 pt-16 md:grid-cols-12">
         <div className="md:col-span-4">

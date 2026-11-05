@@ -21,7 +21,7 @@ export default function AdminLayout() {
 
   return (
     <div data-testid="admin-layout" className="min-h-screen lg:flex">
-      <aside className={`${open ? "block" : "hidden"} lg:block lg:w-64 shrink-0 border-r border-white/5 bg-[#040814] lg:min-h-screen`}>
+      <aside className={`${open ? "block" : "hidden"} lg:block lg:w-64 shrink-0 border-r border-white/5 bg-[#050f2a] lg:min-h-screen`}>
         <div className="p-6 hidden lg:block"><Logo /></div>
         <nav className="px-3 space-y-1 py-3 lg:py-0">
           {NAV.map((n) => (

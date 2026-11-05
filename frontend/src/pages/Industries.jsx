@@ -13,7 +13,7 @@ export default function Industries() {
             <div id={ind.slug} data-testid={`industry-section-${ind.slug}`} className="scroll-mt-32 grid md:grid-cols-12 gap-0 overflow-hidden rounded-3xl glass card-hover">
               <div className={`md:col-span-5 relative min-h-[240px] ${i % 2 ? "md:order-2" : ""}`}>
                 <img src={ind.image} alt={ind.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#050a18]/70 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#061334]/70 to-transparent" />
               </div>
               <div className="md:col-span-7 p-8 md:p-12">
                 <div className="flex items-center gap-3"><ind.icon className="h-6 w-6 text-[color:var(--ntc-sky)]" /><span className="font-mono text-xs text-slate-500">0{i + 1}</span></div>

@@ -21,7 +21,7 @@ export const ModelSelector = ({ slug }) => {
           <span data-testid="model-selector-count" className="rounded-full bg-[color:var(--ntc-sky)]/15 px-2 py-0.5 font-mono text-[11px] text-[color:var(--ntc-sky)]">{items.length} models</span>
         </div>
         {items.length > 8 && (
-          <label className="flex items-center gap-2 rounded-full border border-white/10 bg-[#050a18]/60 px-3 py-1.5">
+          <label className="flex items-center gap-2 rounded-full border border-white/10 bg-[#061334]/60 px-3 py-1.5">
             <Search className="h-3.5 w-3.5 text-slate-400" />
             <input data-testid="model-selector-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter models" className="w-32 bg-transparent text-xs text-white outline-none placeholder:text-slate-500" />
           </label>
@@ -33,7 +33,7 @@ export const ModelSelector = ({ slug }) => {
           const active = v.slug === slug;
           return (
             <button key={v.slug} type="button" data-testid={`model-option-${v.slug}`} onClick={() => !active && nav(`/products/${v.slug}`)} title={v.name}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-xs transition-colors ${active ? "border-[color:var(--ntc-sky)] bg-[color:var(--ntc-sky)] text-[#04101f]" : "border-white/10 text-slate-200 hover:border-[color:var(--ntc-sky)]/60 hover:text-white"}`}>
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-xs transition-colors ${active ? "border-[color:var(--ntc-sky)] bg-[color:var(--ntc-sky)] text-[#061334]" : "border-white/10 text-slate-200 hover:border-[color:var(--ntc-sky)]/60 hover:text-white"}`}>
               {active && <Check className="h-3 w-3" />}{v.model}
             </button>
           );

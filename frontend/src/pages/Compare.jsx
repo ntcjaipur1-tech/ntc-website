@@ -32,7 +32,7 @@ export default function Compare() {
                       <th key={p.slug} className="p-5 text-left align-top">
                         <div className="relative">
                           <button data-testid={`compare-remove-${p.slug}`} onClick={() => toggleCompare(p)} className="absolute right-0 top-0 text-slate-500 hover:text-white"><X className="h-4 w-4" /></button>
-                          <div className="h-24 w-24 rounded-xl bg-[#0a1430] flex items-center justify-center overflow-hidden">{p.images?.[0] ? <img src={fileUrl(p.images[0])} alt="" className="h-full w-full object-contain" /> : <GitCompare className="h-6 w-6 text-slate-600" />}</div>
+                          <div className="h-24 w-24 rounded-xl bg-[#0c1d4a] flex items-center justify-center overflow-hidden">{p.images?.[0] ? <img src={fileUrl(p.images[0])} alt="" className="h-full w-full object-contain" /> : <GitCompare className="h-6 w-6 text-slate-600" />}</div>
                           <Link to={`/products/${p.slug}`} className="mt-3 block font-display text-base text-white hover:text-[color:var(--ntc-sky)]">{p.name}</Link>
                         </div>
                       </th>

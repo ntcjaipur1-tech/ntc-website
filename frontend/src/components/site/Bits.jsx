@@ -23,7 +23,7 @@ export const SectionHeading = ({ eyebrow, title, text, className = "" }) => (
 export const PageHero = ({ eyebrow, title, text, image, children }) => (
   <section className="relative overflow-hidden pt-36 pb-20 md:pt-44 md:pb-28 noise">
     {image && <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25" />}
-    <div className="absolute inset-0 bg-gradient-to-b from-[#050a18]/70 via-[#050a18]/85 to-[#050a18]" />
+    <div className="absolute inset-0 bg-gradient-to-b from-[#061334]/70 via-[#061334]/85 to-[#061334]" />
     <div className="absolute inset-0 grid-bg opacity-60" />
     <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
       <Reveal>

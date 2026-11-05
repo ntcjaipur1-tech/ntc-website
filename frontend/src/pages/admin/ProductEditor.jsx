@@ -51,7 +51,7 @@ export const ProductEditor = ({ open, onOpenChange, product, cats, brands, onSav
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-testid="product-editor-dialog" className="max-w-4xl bg-[#071027] border-[rgba(92,200,240,0.2)] max-h-[92vh] overflow-y-auto">
+      <DialogContent data-testid="product-editor-dialog" className="max-w-4xl bg-[#081738] border-[rgba(98,196,236,0.2)] max-h-[92vh] overflow-y-auto">
         <DialogHeader><DialogTitle className="text-white">{product ? "Edit product" : "Add product"}</DialogTitle></DialogHeader>
         <form onSubmit={save} className="space-y-8">
           <section className="grid sm:grid-cols-2 gap-4">
@@ -82,7 +82,7 @@ export const ProductEditor = ({ open, onOpenChange, product, cats, brands, onSav
             <h4 className="eyebrow mb-3">Images</h4>
             <div className="flex flex-wrap gap-3">
               {f.images.map((im) => (
-                <div key={im} className="relative h-24 w-24 rounded-lg border border-white/10 bg-[#050a18]">
+                <div key={im} className="relative h-24 w-24 rounded-lg border border-white/10 bg-[#061334]">
                   <img src={fileUrl(im)} alt="" className="h-full w-full object-contain" />
                   <button type="button" onClick={() => set("images", f.images.filter((x) => x !== im))} className="absolute -right-2 -top-2 rounded-full bg-red-500 p-1"><X className="h-3 w-3" /></button>
                 </div>

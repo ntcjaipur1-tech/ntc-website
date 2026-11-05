@@ -72,5 +72,6 @@ export const displayName = (p) => {
   if (!(p?.variant_count > 1) || !p.series_name) return p?.name;
   const prefix = p.series_name.replace(/ Series$/, "");
   const base = p.name.replace(p.model, "").replace(/\s+/g, " ").trim() || p.category_name;
-  return base.toLowerCase().includes(prefix.toLowerCase()) ? base : `${prefix} ${base}`;
+  const esc = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`\\b${esc}\\b`, "i").test(base) ? base : `${prefix} ${base}`;
 };

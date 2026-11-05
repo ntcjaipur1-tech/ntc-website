@@ -88,21 +88,21 @@ export const ChatWidget = () => {
   return (
     <>
       <button data-testid="ai-assistant-toggle-button" onClick={() => setOpen(!open)} aria-label="Open NTC Assist"
-        className="fixed bottom-[72px] right-3 md:bottom-[96px] md:right-6 z-50 flex h-12 w-12 md:h-14 md:w-14 items-center justify-center rounded-full text-white border border-[rgba(92,200,240,0.4)] bg-gradient-to-br from-[#1e5bd8] to-[#8a5bb0] shadow-[0_10px_30px_rgba(30,91,216,0.4)] transition-transform duration-300 hover:scale-110">
+        className="fixed bottom-[72px] right-3 md:bottom-[96px] md:right-6 z-50 flex h-12 w-12 md:h-14 md:w-14 items-center justify-center rounded-full text-white border border-[rgba(98,196,236,0.4)] bg-gradient-to-br from-[#0f4fb0] to-[#a866ac] shadow-[0_10px_30px_rgba(15,79,176,0.4)] transition-transform duration-300 hover:scale-110">
         {open ? <X className="h-6 w-6" /> : <Bot className="h-6 w-6" />}
       </button>
       {open && (
-        <div data-testid="ai-assistant-panel" className="fixed z-50 bottom-[132px] md:bottom-[160px] right-3 left-3 sm:left-auto sm:right-6 sm:w-[400px] h-[min(560px,calc(100vh-190px))] flex flex-col rounded-2xl glass !bg-[#081230]/95 overflow-hidden">
+        <div data-testid="ai-assistant-panel" className="fixed z-50 bottom-[132px] md:bottom-[160px] right-3 left-3 sm:left-auto sm:right-6 sm:w-[400px] h-[min(560px,calc(100vh-190px))] flex flex-col rounded-2xl glass !bg-[#0a1940]/95 overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-white/5">
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#1e5bd8] to-[#b06fb5]"><Sparkles className="h-4 w-4" /></span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#0f4fb0] to-[#a866ac]"><Sparkles className="h-4 w-4" /></span>
               <div><div className="font-display font-semibold text-white">NTC Assist</div><div className="text-[11px] text-[color:var(--ntc-muted)]">Answers from verified catalogue data</div></div>
             </div>
             <button data-testid="ai-assistant-close-button" onClick={() => setOpen(false)} className="text-slate-400 hover:text-white"><X className="h-5 w-5" /></button>
           </div>
           <div className="flex gap-1 px-4 pt-3">
             {[["chat", "Ask"], ["inquiry", "Send inquiry"]].map(([k, l]) => (
-              <button key={k} data-testid={`ai-assistant-tab-${k}`} onClick={() => setTab(k)} className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${tab === k ? "bg-[color:var(--ntc-sky)] text-[#04101f]" : "text-slate-300 hover:bg-white/5"}`}>{l}</button>
+              <button key={k} data-testid={`ai-assistant-tab-${k}`} onClick={() => setTab(k)} className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${tab === k ? "bg-[color:var(--ntc-sky)] text-[#061334]" : "text-slate-300 hover:bg-white/5"}`}>{l}</button>
             ))}
           </div>
           {tab === "chat" ? (
@@ -117,14 +117,14 @@ export const ChatWidget = () => {
                 ))}
                 {msgs.length === 1 && (
                   <div className="flex flex-wrap gap-2 pt-2">
-                    {SUGGESTIONS.map((s, i) => <button key={s} data-testid={`ai-suggestion-${i}`} onClick={() => send(s)} className="rounded-full border border-[rgba(92,200,240,0.25)] px-3 py-1.5 text-xs text-slate-300 hover:border-[color:var(--ntc-sky)] hover:text-white transition-colors">{s}</button>)}
+                    {SUGGESTIONS.map((s, i) => <button key={s} data-testid={`ai-suggestion-${i}`} onClick={() => send(s)} className="rounded-full border border-[rgba(98,196,236,0.25)] px-3 py-1.5 text-xs text-slate-300 hover:border-[color:var(--ntc-sky)] hover:text-white transition-colors">{s}</button>)}
                   </div>
                 )}
                 <div ref={endRef} />
               </div>
               <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-center gap-2 border-t border-white/5 p-3">
                 <input data-testid="ai-assistant-input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask about products, specs, applications…" className="input-dark !rounded-full" />
-                <button data-testid="ai-assistant-send-button" disabled={busy} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[color:var(--ntc-sky)] text-[#04101f] disabled:opacity-50"><Send className="h-4 w-4" /></button>
+                <button data-testid="ai-assistant-send-button" disabled={busy} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[color:var(--ntc-sky)] text-[#061334] disabled:opacity-50"><Send className="h-4 w-4" /></button>
               </form>
             </>
           ) : (

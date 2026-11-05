@@ -33,7 +33,7 @@ export default function AdminProducts() {
           <tbody>
             {(data?.items || []).map((p) => (
               <tr key={p.id} data-testid={`admin-product-row-${p.slug}`} className="border-t border-white/5">
-                <td className="p-4"><div className="flex items-center gap-3"><div className="h-11 w-11 shrink-0 rounded-lg bg-[#0a1430] overflow-hidden">{p.images?.[0] && <img src={fileUrl(p.images[0])} alt="" className="h-full w-full object-contain" />}</div><div><div className="flex items-center gap-1.5 text-white">{p.name}{p.featured && <Star className="h-3.5 w-3.5 text-amber-400 fill-amber-400" />}</div><div className="font-mono text-xs text-slate-500">{p.model}</div></div></div></td>
+                <td className="p-4"><div className="flex items-center gap-3"><div className="h-11 w-11 shrink-0 rounded-lg bg-[#0c1d4a] overflow-hidden">{p.images?.[0] && <img src={fileUrl(p.images[0])} alt="" className="h-full w-full object-contain" />}</div><div><div className="flex items-center gap-1.5 text-white">{p.name}{p.featured && <Star className="h-3.5 w-3.5 text-amber-400 fill-amber-400" />}</div><div className="font-mono text-xs text-slate-500">{p.model}</div></div></div></td>
                 <td className="p-4 text-slate-300">{p.brand_name || "—"}</td>
                 <td className="p-4 text-slate-300">{p.category_name}</td>
                 <td className="p-4 font-mono text-xs text-slate-400">{p.images?.length || 0} img · {p.model_3d ? "GLB" : "3D auto"} · {p.datasheet ? "PDF" : "no PDF"}</td>
