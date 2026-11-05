@@ -23,7 +23,9 @@ Premium industrial automation website + B2B platform for NTC, Jaipur: dark navy/
 
 ## Iteration 2 (2026-06)
 - Imported 31 real products from the Selec, Multispan and Trinity PDF catalogues (scripts/import_catalog.py): real images cropped from the PDFs, specs transcribed from the catalogues, a per-product datasheet PDF (the catalogue page), brands Selec/Atsel/Multispan/Trinity, and 3 new categories (Energy & Power Meters, Temperature & Process Controllers, Power Supplies)
-- (Jun 2026) 3D cube REMOVED. Hero is now deep-navy with a factory background and a right-side product slider (HeroProductSlider.jsx): one real PDF product per category (GET /api/products/hero, 14 items), auto-advances every 8s (pauses on hover), arrows + dots, white info card (brand, name, model, category, description), orange Request Quote + View Product Details; clicking the image opens the same preview popup.
+- (Jun 2026) 3D cube REMOVED. Hero is now deep-navy with a factory background and a right-side product slider (HeroProductSlider.jsx): one real PDF product per category (GET /api/products/hero, 14 items), auto-advances every 5s (pauses on hover), swipe on mobile, arrows + dots, white info card (brand, name, model, category, description), orange Request Quote + View Product Details; clicking the image opens the same preview popup.
+- (Jun 2026) Admin "Homepage Showcase" page (/admin/showcase): pick one product (with image) per category for the hero slider, or reset to automatic. PUT /api/admin/hero-pick {category, slug|null}; stored as products.hero_pick.
+
 - (old) Light homepage hero with an interactive R3F 3D cube (drag/touch rotate, faces swap among 8 showcase products, click opens a preview). Products are picked with the admin "Homepage 3D cube" switch
 - Business-style light product portfolio section with category tabs
 - Tested: iteration_2 (backend 32/32, frontend all flows; chip clipping fixed)

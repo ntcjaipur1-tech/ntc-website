@@ -374,15 +374,34 @@ async def list_products(q: Optional[str] = None, category: Optional[str] = None,
 @api.get("/products/hero")
 async def hero_products():
     pipeline = [
-        {"$match": {"images.0": {"$exists": True}, "short_description": {"$nin": [None, ""]}}},
-        {"$addFields": {"_nspecs": {"$size": {"$ifNull": ["$specs", []]}}}},
-        {"$sort": {"showcase": -1, "featured": -1, "showcase_order": 1, "_nspecs": -1, "name": 1}},
+        {"$match": {"$or": [{"hero_pick": True}, {"images.0": {"$exists": True}, "short_description": {"$nin": [None, ""]}}]}},
+        {"$addFields": {"_nspecs": {"$size": {"$ifNull": ["$specs", []]}}, "_pick": {"$ifNull": ["$hero_pick", False]}}},
+        {"$sort": {"_pick": -1, "showcase": -1, "featured": -1, "showcase_order": 1, "_nspecs": -1, "name": 1}},
         {"$group": {"_id": "$category", "doc": {"$first": "$$ROOT"}}},
         {"$replaceRoot": {"newRoot": "$doc"}},
-        {"$project": {"_id": 0, "_nspecs": 0}},
+        {"$project": {"_id": 0, "_nspecs": 0, "_pick": 0}},
         {"$sort": {"category_name": 1}},
     ]
     return await db.products.aggregate(pipeline).to_list(50)
+
+
+class HeroPickIn(BaseModel):
+    category: str
+    slug: Optional[str] = None
+
+
+@api.put("/admin/hero-pick")
+async def set_hero_pick(body: HeroPickIn, user=Depends(get_current_admin)):
+    if body.slug:
+        p = await db.products.find_one({"slug": body.slug, "category": body.category}, {"_id": 0, "images": 1})
+        if not p:
+            raise HTTPException(404, "Product not found in this category")
+        if not p.get("images"):
+            raise HTTPException(400, "This product has no image. Add an image first.")
+    await db.products.update_many({"category": body.category, "hero_pick": True}, {"$set": {"hero_pick": False}})
+    if body.slug:
+        await db.products.update_one({"slug": body.slug}, {"$set": {"hero_pick": True}})
+    return {"ok": True}
 
 
 @api.get("/products/compare")

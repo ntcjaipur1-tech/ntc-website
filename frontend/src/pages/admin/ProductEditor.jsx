@@ -64,7 +64,7 @@ export const ProductEditor = ({ open, onOpenChange, product, cats, brands, onSav
             <div className="flex flex-wrap items-center gap-6 sm:col-span-2">
               <label className="flex items-center gap-2 text-sm text-slate-300"><Switch data-testid="editor-featured-switch" checked={f.featured} onCheckedChange={(v) => set("featured", v)} />Featured on homepage</label>
               <label className="flex items-center gap-2 text-sm text-slate-300"><Switch data-testid="editor-stock-switch" checked={f.in_stock} onCheckedChange={(v) => set("in_stock", v)} />Available</label>
-              <label className="flex items-center gap-2 text-sm text-slate-300"><Switch data-testid="editor-showcase-switch" checked={f.showcase} onCheckedChange={(v) => set("showcase", v)} />Homepage 3D cube</label>
+              <label className="flex items-center gap-2 text-sm text-slate-300"><Switch data-testid="editor-showcase-switch" checked={f.showcase} onCheckedChange={(v) => set("showcase", v)} />Homepage priority</label>
               {f.showcase && <input type="number" data-testid="editor-showcase-order" title="Cube order" className="input-dark !w-20" value={f.showcase_order} onChange={(e) => set("showcase_order", Number(e.target.value) || 0)} />}
             </div>
           </section>

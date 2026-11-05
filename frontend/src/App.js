@@ -21,6 +21,7 @@ import AdminLogin from "@/pages/admin/AdminLogin";
 import AdminLayout from "@/pages/admin/AdminLayout";
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import AdminProducts from "@/pages/admin/AdminProducts";
+import AdminShowcase from "@/pages/admin/AdminShowcase";
 import AdminCatalog from "@/pages/admin/AdminCatalog";
 import AdminInquiries from "@/pages/admin/AdminInquiries";
 import AdminLeads from "@/pages/admin/AdminLeads";
@@ -76,6 +77,7 @@ function App() {
               <Route path="/admin" element={<AdminLayout />}>
                 <Route index element={<AdminDashboard />} />
                 <Route path="products" element={<AdminProducts />} />
+                <Route path="showcase" element={<AdminShowcase />} />
                 <Route path="catalog" element={<AdminCatalog />} />
                 <Route path="inquiries" element={<AdminInquiries />} />
                 <Route path="leads" element={<AdminLeads />} />

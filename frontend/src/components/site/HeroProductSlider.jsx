@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, ChevronLeft, ChevronRight, Send, Expand } from "lucide-react";
 import { fileUrl } from "@/lib/api";
 
-const INTERVAL = 8000;
+const INTERVAL = 5000;
 
 const Slide = ({ p, dir, onOpen }) => (
   <motion.div key={p.slug} custom={dir} initial={{ opacity: 0, x: dir * 60 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -60 }}
@@ -35,9 +35,17 @@ const Slide = ({ p, dir, onOpen }) => (
 export const HeroProductSlider = ({ items, onOpen }) => {
   const [[i, dir], setState] = useState([0, 1]);
   const [paused, setPaused] = useState(false);
+  const touch = useRef(null);
   const n = items.length;
   const go = useCallback((d) => setState(([k]) => [(k + d + n) % n, d]), [n]);
   const jump = (k) => setState(([cur]) => [k, k >= cur ? 1 : -1]);
+  const onTouchStart = (e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; };
+  const onTouchEnd = (e) => {
+    if (!touch.current) return;
+    const dx = e.changedTouches[0].clientX - touch.current.x, dy = e.changedTouches[0].clientY - touch.current.y;
+    touch.current = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+  };
 
   useEffect(() => {
     if (paused || n < 2) return;
@@ -49,7 +57,7 @@ export const HeroProductSlider = ({ items, onOpen }) => {
   const p = items[i];
   return (
     <div data-testid="hero-product-slider" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} className="relative">
-      <div className="relative h-[520px] sm:h-[600px]">
+      <div className="relative h-[520px] sm:h-[600px]" data-testid="hero-slider-track" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={{ touchAction: "pan-y" }}>
         <AnimatePresence initial={false} custom={dir} mode="popLayout"><Slide key={p.slug} p={p} dir={dir} onOpen={onOpen} /></AnimatePresence>
       </div>
       <div className="mt-5 flex items-center justify-between gap-4">
