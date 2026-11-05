@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, GitCompare, Check } from "lucide-react";
 import { fileUrl } from "@/lib/api";
@@ -6,9 +7,10 @@ import { iconFor } from "@/lib/content";
 
 export const ProductThumb = ({ product, icon = "box", className = "" }) => {
   const Icon = iconFor(icon);
-  if (product.images?.[0]) return <img src={fileUrl(product.images[0])} alt={product.name} className={`h-full w-full object-contain p-6 transition-transform duration-500 group-hover:scale-105 ${className}`} />;
+  const [broken, setBroken] = useState(false);
+  if (product.images?.[0] && !broken) return <img src={fileUrl(product.images[0])} alt={product.name} loading="lazy" onError={() => setBroken(true)} className={`absolute inset-0 h-full w-full object-contain p-6 transition-transform duration-500 group-hover:scale-105 ${className}`} />;
   return (
-    <div className="relative flex h-full w-full items-center justify-center grid-bg">
+    <div className="absolute inset-0 flex items-center justify-center grid-bg bg-[#0a1430]">
       <div className="absolute h-28 w-28 rounded-full bg-[color:var(--ntc-sky)]/10 blur-2xl" />
       <Icon className="relative h-14 w-14 text-[color:var(--ntc-sky)]/80" strokeWidth={1.1} />
     </div>

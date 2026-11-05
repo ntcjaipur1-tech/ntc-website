@@ -42,7 +42,7 @@ const Filters = ({ params, setParam, cats, brands, facets }) => {
   return (
     <div data-testid="catalogue-filters">
       <FilterGroup title="Category">
-        {cats.map((c) => (
+        {cats.filter((c) => c.product_count > 0).map((c) => (
           <Check key={c.slug} testid={`filter-category-${c.slug}`} on={(params.get("category") || "").split(",").includes(c.slug)} label={c.name} count={c.product_count}
             onClick={() => { const p = new URLSearchParams(params); const v = toggleIn(p.get("category"), c.slug); v ? p.set("category", v) : p.delete("category"); setParam(p); }} />
         ))}

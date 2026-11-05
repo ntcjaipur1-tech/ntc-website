@@ -27,6 +27,11 @@ Premium industrial automation website + B2B platform for NTC, Jaipur: dark navy/
 - Business-style light product portfolio section with category tabs
 - Tested: iteration_2 (backend 32/32, frontend all flows; chip clipping fixed)
 
+## Iteration 3 (2026-06)
+- Full range import: a vision LLM (Gemini 2.5 Pro) read all 118 catalogue pages (scripts/extract_catalog_llm.py, then import_catalog_llm.py). 937 products total; 4 more categories (Counters, Power Quality, CTs, Accessories); every product has a datasheet built from its catalogue page; 333 have no photo
+- Catalogue Load more pagination; AI context ranks matching products and includes a full model index; chat bold links fixed; server file cache for images
+- Homepage category bar under the navbar (white strip like the reference) with a hover mega menu of products; empty categories hidden
+
 ## Backlog
 - P1: Quotation PDF generation, WhatsApp follow-up reminders, repeat-order reminders
 - P1: Bulk product import (CSV), real brand logos

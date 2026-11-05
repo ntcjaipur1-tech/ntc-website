@@ -384,16 +384,26 @@ async def related_products(slug: str):
     return items
 
 
+FILE_CACHE = Path("/tmp/ntc_file_cache")
+FILE_CACHE.mkdir(exist_ok=True)
+
+
 @api.get("/files/{path:path}")
 async def serve_file(path: str):
     rec = await db.files.find_one({"storage_path": path, "is_deleted": False}, {"_id": 0})
     if not rec:
         raise HTTPException(404, "File not found")
-    try:
-        data, ctype = await asyncio.to_thread(get_object, path)
-    except Exception as e:
-        logger.error(f"File fetch failed {path}: {e}")
-        raise HTTPException(502, "File temporarily unavailable")
+    cache = FILE_CACHE / re.sub(r"[^A-Za-z0-9._-]", "_", path)
+    if cache.exists():
+        data, ctype = await asyncio.to_thread(cache.read_bytes), rec.get("content_type")
+    else:
+        try:
+            data, ctype = await asyncio.to_thread(get_object, path)
+        except Exception as e:
+            logger.error(f"File fetch failed {path}: {e}")
+            raise HTTPException(502, "File temporarily unavailable")
+        with suppress(Exception):
+            await asyncio.to_thread(cache.write_bytes, data)
     headers = {"Cache-Control": "public, max-age=86400"}
     if rec.get("kind") in ("datasheet", "download"):
         headers["Content-Disposition"] = f'inline; filename="{rec.get("original_filename", "file")}"'
@@ -687,12 +697,17 @@ async def catalogue_context(query: str = "") -> str:
         return sum(blob.count(w) for w in words)
 
     ranked = sorted(prods, key=score, reverse=True)
-    detailed = [dict(p, url=f"/products/{p['slug']}") for p in ranked[:30] if not words or score(p) > 0]
-    for d in detailed:
-        d.pop("slug", None)
-    index = [f"{p['name']} | {p['model']} | {p.get('brand_name', '')} | {p.get('category_name', '')} | /products/{p['slug']}" for p in prods]
-    return json.dumps({"categories": cats, "detailed_matches": detailed}, ensure_ascii=False)[:45000] + \
-        "\n\nFULL PRODUCT INDEX (name | model | brand | category | url):\n" + "\n".join(index)[:40000]
+    detailed = []
+    for p in ranked[:20]:
+        if words and score(p) == 0:
+            break
+        d = {k: v for k, v in p.items() if k != "slug"}
+        d["specs"] = d.get("specs", [])[:14]
+        d["url"] = f"/products/{p['slug']}"
+        detailed.append(d)
+    index = [f"{p['model']} | {p.get('brand_name', '')} | /products/{p['slug']}" for p in prods]
+    return json.dumps({"categories": cats, "detailed_matches": detailed}, ensure_ascii=False) + \
+        "\n\nFULL PRODUCT INDEX (model | brand | url):\n" + "\n".join(index)
 
 
 SYSTEM_PROMPT = """You are "NTC Assist", the product discovery assistant for NTC - Nityananda Trading Company, an industrial automation supplier in Jaipur, Rajasthan, India (WhatsApp +91 96940 95993, email ntcjaipur1@gmail.com).

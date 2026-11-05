@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { Menu, X, ArrowUpRight, Phone } from "lucide-react";
 import { Logo } from "./Logo";
+import { CategoryBar } from "./CategoryBar";
 import { CONTACT } from "@/lib/api";
 
 const LINKS = [
@@ -52,6 +53,7 @@ export const Navbar = () => {
           </button>
         </div>
       </nav>
+      {loc.pathname === "/" && !open && <CategoryBar />}
       {open && (
         <div data-testid="mobile-menu" className="lg:hidden border-t border-white/5 px-5 pb-6 pt-2">
           {LINKS.map((l) => (

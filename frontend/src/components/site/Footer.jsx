@@ -23,7 +23,7 @@ export const Footer = () => {
         <div className="md:col-span-3">
           <h4 className="eyebrow mb-5">Categories</h4>
           <ul className="grid grid-cols-2 md:grid-cols-1 gap-2.5 text-sm">
-            {cats.slice(0, 12).map((c) => (
+            {cats.filter((c) => c.product_count > 0).slice(0, 12).map((c) => (
               <li key={c.slug}><Link to={`/products?category=${c.slug}`} data-testid={`footer-category-${c.slug}`} className="text-slate-300 hover:text-[color:var(--ntc-sky)] transition-colors">{c.name}</Link></li>
             ))}
           </ul>

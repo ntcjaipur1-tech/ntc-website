@@ -15,7 +15,7 @@ const Categories = ({ cats }) => (
       <Link to="/products" data-testid="categories-view-all" className="inline-flex items-center gap-2 text-sm text-[color:var(--ntc-sky)] hover:gap-3 transition-[gap]">View full catalogue <ArrowRight className="h-4 w-4" /></Link>
     </div>
     <div className="mt-14 grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-5">
-      {cats.map((c, i) => { const I = iconFor(c.icon); return (
+      {cats.filter((c) => c.product_count > 0).map((c, i) => { const I = iconFor(c.icon); return (
         <Reveal key={c.slug} delay={(i % 4) * 0.06} className={i === 0 || i === 5 ? "md:col-span-2" : ""}>
           <Link to={`/products?category=${c.slug}`} data-testid={`category-card-${c.slug}`} className="group relative flex h-full min-h-[180px] flex-col justify-between overflow-hidden rounded-2xl glass card-hover p-6">
             <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[color:var(--ntc-royal)]/20 blur-3xl transition-opacity group-hover:opacity-100 opacity-50" />

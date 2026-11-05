@@ -38,7 +38,7 @@ class TestCatalogue:
         assert all("_id" not in c and "product_count" in c for c in data)
 
     def test_products_list_and_filters(self):
-        r = requests.get(f"{BASE_URL}/api/products")
+        r = requests.get(f"{BASE_URL}/api/products", params={"limit": 1000})
         assert r.status_code == 200
         d = r.json()
         assert "total" in d and "items" in d
@@ -51,9 +51,9 @@ class TestCatalogue:
         r = requests.get(f"{BASE_URL}/api/products", params={"q": "zzznonexistentzzz"})
         assert r.json()["total"] == 0
         # category / brand
-        r = requests.get(f"{BASE_URL}/api/products", params={"category": p["category"]})
+        r = requests.get(f"{BASE_URL}/api/products", params={"category": p["category"], "limit": 1000})
         assert any(x["slug"] == p["slug"] for x in r.json()["items"])
-        r = requests.get(f"{BASE_URL}/api/products", params={"brand": p["brand"]})
+        r = requests.get(f"{BASE_URL}/api/products", params={"brand": p["brand"], "limit": 1000})
         assert any(x["slug"] == p["slug"] for x in r.json()["items"])
         r = requests.get(f"{BASE_URL}/api/products", params={"brand": "no-such-brand"})
         assert r.json()["total"] == 0

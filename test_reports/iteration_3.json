@@ -1,0 +1,65 @@
+{
+  "summary": "Iteration 3 tested the full-range import (937 products, 19 categories). Backend: 53 pytest tests (21 new in test_full_range_import.py, 3 old tests updated because they assumed 31 products or the default limit of 60). 52 pass; 1 brute-force lockout test fails intermittently because the test runner's outgoing IP changes. Confirmed: total 937 (selec 624, multispan 242, trinity 42, atsel 29); limit=1000 works and 1001 returns 422; filters by category, brand, multiple brands, q and spec work; categories and facets each respond in about 0.12s; slugs are unique; every product has a datasheet PDF; 333 have no image. Frontend: catalogue Load more works (36 to 72 to 108; the count resets when filters change; brand counts are correct). Product pages for 900ELR-2, TWCT, UTC-3203 and XT5042 show specs, a datasheet that returns a PDF with status 200, the 3D canvas, and a photo or the no-photo fallback. Home: cube has 8 chips; business tabs fetch per category (8 per tab, HMIs 4); categories grid shows 19. Admin lists 937 rows and search works. Quote form and WhatsApp work. The one AI chat call returned the correct XT5042 answer with the product URL, but the UI shows the link as raw markdown instead of a clickable link (bug). Product card image heights are not uniform (bug).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/files/{path}", "issue": "Images are fetched from object storage on every request, with no server-side cache. The storage connection timed out intermittently: 2 requests in the log failed with a 502 after 60s (connect timeout=60), and another cold fetch took 8s. With 36 cards per page, some catalogue images stay blank or break."},
+      {"endpoint": "GET /api/products/facets", "issue": "Facets are global: the catalogue page doesn't pass the category. Spec keys mix cases ('Supply' vs 'SUPPLY VOLTAGE', 'WEIGHT'). Values are long multi-line strings. Keys with more than 30 values are dropped. With 937 products the spec filters are now mostly useless (e.g. a 'Note' facet and per-unit 'Capacitance' values)."},
+      {"endpoint": "POST /api/auth/login", "issue": "The lockout key is first x-forwarded-for IP + email. The ingress shows several client IPs for one tester (34.170.x, 35.193.x, 35.225.x), so 5 bad attempts get split across keys and no 429 is returned. An attacker who rotates IPs is never locked out. Consider also counting attempts per email."},
+      {"endpoint": "catalogue_context (chat)", "issue": "The JSON is cut with [:45000], which can leave invalid JSON. The index is cut at 40000 chars; 937 lines is about 90-100k chars, so roughly the last half of products is not in the FULL PRODUCT INDEX. The function also loads all products and runs json.dumps for each one on every chat message."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ChatWidget renderInline", "issue": "The LLM wraps links in bold: **[XT5042 Multifunction Timer](/products/xt5042-multifunction-timer)**. The regex matches the bold first and shows the inner markdown as plain text, so the product link can't be clicked; the only anchor found was /quote. Fix: in the bold branch, render renderInline(m[3], ...) inside <strong>, or strip ** around links before parsing.", "selector": "[data-testid=ai-assistant-messages] a", "priority": "HIGH"},
+      {"component": "ProductCard / ProductThumb", "issue": "Card image boxes are not uniform. Measured heights at the same 285px width range from 214 to 587px (e.g. 278, 309, 340, 352). The img is in normal flow with h-full inside aspect-[4/3], so the image's own aspect ratio sets the box height. Fix: make the img absolute inset-0 (as BusinessCard does), or add overflow-hidden plus h-0/min-h-0 on the wrapper.", "selector": "[data-testid^=product-card-] > a:first-child", "priority": "MEDIUM"},
+      {"component": "ProductThumb img", "issue": "The img has no onError fallback. When /api/files returns 502 (seen above), the user sees a broken image or a blank white box instead of the category icon placeholder.", "selector": "[data-testid=catalogue-grid] img", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Home categories grid / marquee / catalogue filters", "issues": ["5 categories with 0 products (Servo Drives, Pneumatic Products, Solenoid Valves, Industrial Machinery, Industrial Lighting) still appear in the home grid, the marquee and the catalogue filter list, and they lead to empty pages. Hide them or move them after the categories that have products.", "Accessories ends up alone on the last row of the 4-column grid."]},
+      {"screen": "Footer", "issues": ["The footer shows cats.slice(0,12) in order. That includes the 5 empty categories and leaves out Energy & Power Meters (146), Temperature & Process Controllers (188), Current Transformers (143), Counters, Power Quality and Accessories."]},
+      {"screen": "Product detail Overview tab", "issues": ["Imported products have no overview, so the default tab says 'Overview not added yet' even though a short_description and specs exist. Show the short_description and key specs, or open the Specifications tab by default."]},
+      {"screen": "Home hero chips", "issues": ["The chip row is still cut off on the right at 1920px ('Relay · MPR-341-' is truncated) and there is no visible sign that it scrolls."]}
+    ]
+  },
+  "data_quality_low_priority": [
+    "26 duplicate name groups that differ only by model, so the catalogue shows several identical-looking cards. Examples: 'Static Voltage Regulator' x6 (SINE-3P-30..), 'Advanced Static Var Generator' x6, 'Heavy Duty Capacitor Bank - 440V' x6, 'ATSEL FD9 Variable Frequency Drive' x6, 'PTC Process Controller' x6. Add the model to the name, or group them as variants.",
+    "MiBRX Pluggable Display Module is split across categories: 4 are in plcs (MiBRX-DSP-96/72/48...) and 5 are in accessories (MiBRX-DSP-6M/4M/2M...).",
+    "Time totalisers, hour meters and time switches (TT412B, LT945A, TI103C, DTT-1000..5000, TS1W1/TS2M1, ATS2M1) are in timers. That is arguable; counters may fit better. POD-22 Power Off Delay Timer is in relays. XTC5400 Digital Timer Counter and MMC-2046R Programmable Timer Counter are in counters.",
+    "Some model fields hold descriptions rather than part numbers: 'CTV Converter 1A/330mV', 'ADAPTER PLATES-96 x 72', 'PID-4203-1C (With CT Module)', 'Type BPL', 'SNUBBER'. Name 'SNUBBER' is all caps.",
+    "Current transformer names repeat the full model, e.g. 'TWCT-T-D120-1600/5A-VA10-CL0.5 TWCT Current Transformer', which makes headings 3 lines long.",
+    "'Single Phase Preventor' (V22-RYB, SPP-22): check this spelling against the catalogue.",
+    "Spec keys mix cases on the same page ('INPUT - Input', 'WIRE APERTURE In mm', 'DISPLAY' vs 'Dimensions').",
+    "Some crops are small or include catalogue text: XT5042 image is 194px wide; IVC3P/RTVC3P crops include '(8,15 STAGE)' label text. sensors has 1 product and hmis has 4.",
+    "26 products have only 1 spec."
+  ],
+  "test_report_links": ["/app/backend/tests/test_full_range_import.py", "/app/backend/tests/test_catalogue_import.py", "/app/backend/tests/test_ntc_api.py", "/app/backend/tests/dq_probe.py", "/app/test_reports/pytest/pytest_results_iter3.xml"],
+  "action_items": [
+    "HIGH: Fix ChatWidget renderInline so links inside **bold** render as <Link>. This is the main goal of the chat feature, and it is broken in the UI right now.",
+    "MEDIUM: Make ProductCard image boxes a fixed 4:3 (absolute inset-0 img) so cards are uniform.",
+    "MEDIUM: Add a server-side cache (disk or LRU) for /api/files and a shorter connect timeout with retry. Add an img onError fallback to the icon placeholder.",
+    "MEDIUM: Fix catalogue_context truncation so the full product index fits, e.g. a compact index of model | url only.",
+    "LOW: Pass the category to /products/facets from the catalogue and normalize spec keys (case-insensitive).",
+    "LOW: Hide categories with 0 products in the home grid, marquee, footer and filters. Update the footer to list categories that have products.",
+    "LOW: Clean up the data-quality items listed above.",
+    "LOW: Count login attempts per email as well as per IP."
+  ],
+  "critical_code_review_comments": [
+    "server.py is 771 lines (over 700); split it into routers (auth, products, admin, chat, files).",
+    "catalogue_context does a full collection scan and runs json.dumps 2x for each product on every chat message (~937 docs). Cache the product index in memory and invalidate it on admin writes.",
+    "product_facets loads every product's specs (to_list(2000)) on each call; it will silently cut off past 2000 products.",
+    "Catalogue Load more refetches the whole list (limit=36, 72, 108...) instead of using skip and appending. It works, but the payload grows linearly: limit=1000 is 1.3MB uncompressed and 170KB gzipped.",
+    "AdminProducts search sends a limit=1000 request on every keystroke, with no debounce.",
+    "Catalogue's useEffect(() => setLimit(36), [key]) runs after render, so a filter change first fetches with the old limit and then again with 36 (double request)."
+  ],
+  "updated_files": ["/app/backend/tests/test_full_range_import.py (new)", "/app/backend/tests/dq_probe.py (new)", "/app/backend/tests/test_catalogue_import.py (updated: counts 624/242/29/42, images optional, limit 1000)", "/app/backend/tests/test_ntc_api.py (updated: limit 1000 in list/category/brand checks)"],
+  "success_rate": {"backend": "98% (52/53; the 1 failure is a flaky lockout caused by IP rotation)", "frontend": "85% (all flows work; chat link rendering bug and non-uniform card images)"},
+  "test_credentials": "admin@ntcjaipur.com / NTC@Admin2026 (from /app/memory/test_credentials.md); login works",
+  "seed_data_creation": "Created 1 TEST_Iter3 quote inquiry through the UI and deleted it by id (200). No products, brands or categories were changed. Pytest TEST_ fixtures clean up after themselves.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "flaky_tests": ["test_ntc_api.py::TestAuth::test_bruteforce_lockout: about 50% of runs fail because the ingress client IP rotates between requests (seen in the login_attempts identifiers)."],
+  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=<url> pytest tests/ -k 'not test_chat_sse'. xdist runs tests in parallel, so other tests' TEST_ category and product can show up briefly; test_full_range_import filters out slugs starting with 'test'. dq_probe.py prints data-quality findings (it is not a pytest test). To verify the chat fix, check the last assistant message in db.chat_messages and look for an <a href='/products/...'> in [data-testid=ai-assistant-messages]. Images through /api/files can take 8-60s on a cold fetch.",
+  "rca of the issue": "Chat link: the regex /\\[..\\]\\(..\\)|\\*\\*([^*]+)\\*\\*/ is applied once and not recursively. For '**[Name](/url)**' the bold branch matches at the earlier index, so the link markdown is never parsed. Card images: an aspect-ratio box has min-height:auto, so an in-flow img with height:100% (which resolves to auto) grows the box to the image's own aspect ratio."
+}

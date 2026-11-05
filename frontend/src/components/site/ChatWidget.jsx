@@ -14,7 +14,7 @@ const sessionId = () => {
 
 function renderInline(text, key) {
   const parts = [];
-  const rx = /\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*/g;
+  const rx = /\[([^\]]+)\]\(([^)]+)\)|\*\*(.+?)\*\*/g;
   let last = 0, m, i = 0;
   while ((m = rx.exec(text))) {
     if (m.index > last) parts.push(text.slice(last, m.index));
@@ -23,7 +23,7 @@ function renderInline(text, key) {
       parts.push(href.startsWith("/")
         ? <Link key={`${key}-${i++}`} to={href} className="text-[color:var(--ntc-sky)] underline underline-offset-2">{m[1]}</Link>
         : <a key={`${key}-${i++}`} href={href} target="_blank" rel="noreferrer" className="text-[color:var(--ntc-sky)] underline">{m[1]}</a>);
-    } else parts.push(<strong key={`${key}-${i++}`} className="text-white">{m[3]}</strong>);
+    } else parts.push(<strong key={`${key}-${i++}`} className="text-white">{renderInline(m[3], `${key}-b${i}`)}</strong>);
     last = rx.lastIndex;
   }
   if (last < text.length) parts.push(text.slice(last));

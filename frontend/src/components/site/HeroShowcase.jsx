@@ -58,7 +58,7 @@ export const HeroShowcase = ({ cats }) => {
   const items = data?.items || [];
   const { data: allTotal } = useQuery({ queryKey: ["catalogue-total"], queryFn: () => api.get("/products", { params: { limit: 1 } }).then((r) => r.data.total) });
   return (
-    <section data-testid="home-hero" className="relative overflow-hidden bg-gradient-to-br from-white via-[#f4f7fb] to-[#e3eaf4] pt-28 md:pt-32">
+    <section data-testid="home-hero" className="relative overflow-hidden bg-gradient-to-br from-white via-[#f4f7fb] to-[#e3eaf4] pt-[140px] md:pt-[166px]">
       <div className="absolute inset-0 opacity-70 [background-image:linear-gradient(rgba(10,26,58,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(10,26,58,0.05)_1px,transparent_1px)] [background-size:48px_48px]" />
       <div className="absolute right-[-10%] top-[10%] h-[520px] w-[520px] rounded-full bg-[#1e5bd8]/10 blur-3xl" />
       <div className="relative mx-auto max-w-7xl px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center pb-12 lg:pb-16">
@@ -94,7 +94,7 @@ export const HeroShowcase = ({ cats }) => {
       </div>
       <div className="relative border-t border-[#0a1a3a] bg-[#0a1a3a] overflow-hidden">
         <div className="flex w-max marquee gap-12 py-3.5 font-mono text-xs uppercase tracking-[0.25em] text-slate-300">
-          {[0, 1].flatMap((k) => cats.map((c) => <span key={`${k}-${c.slug}`} className="flex items-center gap-12">{c.name}<span className="text-[#5cc8f0]">◆</span></span>))}
+          {[0, 1].flatMap((k) => cats.filter((c) => c.product_count > 0).map((c) => <span key={`${k}-${c.slug}`} className="flex items-center gap-12">{c.name}<span className="text-[#5cc8f0]">◆</span></span>))}
         </div>
       </div>
       <ProductPreview product={sel} onClose={() => setSel(null)} />
