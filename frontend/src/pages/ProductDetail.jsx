@@ -42,7 +42,7 @@ export default function ProductDetail() {
   const active = inCompare(p.slug);
 
   return (
-    <div data-testid="product-detail-page" className="pt-28 md:pt-32">
+    <div data-testid="product-detail-page" className="pt-40 md:pt-44 lg:pt-32">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <nav className="mb-8 flex flex-wrap items-center gap-1.5 font-mono text-xs text-slate-400">
           <Link to="/products" className="hover:text-white">Catalogue</Link><ChevronRight className="h-3 w-3" />

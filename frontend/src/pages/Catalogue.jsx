@@ -103,6 +103,18 @@ export default function Catalogue() {
           <input data-testid="catalogue-search-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by product, model, brand or spec…" className="flex-1 bg-transparent py-2.5 text-sm text-white placeholder:text-slate-500 outline-none" />
           <button data-testid="catalogue-search-button" className="btn-primary !py-2.5 !px-5">Search</button>
         </form>
+        <div data-testid="catalogue-category-pills" className="mt-6 -mx-5 sm:mx-0 flex gap-2 overflow-x-auto scrollbar-thin px-5 sm:px-0 pb-2">
+          {[{ slug: "", name: "All products" }, ...cats.filter((c) => c.product_count > 0)].map((c) => {
+            const on = (params.get("category") || "") === c.slug;
+            return (
+              <button key={c.slug || "all"} type="button" data-testid={`catalogue-pill-${c.slug || "all"}`}
+                onClick={() => { const p = new URLSearchParams(params); c.slug ? p.set("category", c.slug) : p.delete("category"); setParam(p); }}
+                className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm transition-colors ${on ? "border-transparent bg-[#f5821f] text-white font-semibold" : "border-white/15 bg-white/5 text-slate-200 hover:border-white/40 hover:text-white"}`}>
+                {c.name}{c.slug && <span className={`ml-1.5 font-mono text-[11px] ${on ? "text-white/80" : "text-slate-500"}`}>{c.product_count}</span>}
+              </button>
+            );
+          })}
+        </div>
       </PageHero>
       <div className="mx-auto max-w-7xl px-5 sm:px-8 grid lg:grid-cols-12 gap-10">
         <aside className="hidden lg:block lg:col-span-3"><div className="sticky top-28 max-h-[calc(100vh-8rem)] overflow-y-auto scrollbar-thin pr-2"><Filters {...filterProps} /></div></aside>

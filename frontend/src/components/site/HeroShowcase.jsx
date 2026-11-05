@@ -59,7 +59,7 @@ export const HeroShowcase = ({ cats }) => {
   const { data: items = [] } = useQuery({ queryKey: ["hero-products"], queryFn: () => api.get("/products/hero").then((r) => r.data) });
   const { data: allTotal } = useQuery({ queryKey: ["catalogue-total"], queryFn: () => api.get("/products", { params: { limit: 1 } }).then((r) => r.data.total) });
   return (
-    <section data-testid="home-hero" className="relative overflow-hidden bg-[#0a1a3a] pt-[124px] md:pt-[162px]">
+    <section data-testid="home-hero" className="relative overflow-hidden bg-[#0a1a3a] pt-[168px] md:pt-[204px] lg:pt-[162px]">
       <img src={FACTORY_BG} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover opacity-25" />
       <div className="absolute inset-0 bg-gradient-to-r from-[#0a1a3a] via-[#0a1a3a]/90 to-[#0a1a3a]/60" />
       <div className="absolute inset-0 opacity-40 [background-image:linear-gradient(rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.04)_1px,transparent_1px)] [background-size:48px_48px]" />
