@@ -329,7 +329,7 @@ async def product_facets(category: Optional[str] = None):
 @api.get("/products")
 async def list_products(q: Optional[str] = None, category: Optional[str] = None, brand: Optional[str] = None,
                         spec: List[str] = Query(default=[]), featured: Optional[bool] = None, showcase: Optional[bool] = None,
-                        sort: str = "newest", limit: int = Query(60, ge=1, le=1000), skip: int = 0):
+                        sort: str = "newest", limit: int = Query(60, ge=1, le=1000), skip: int = 0, group: bool = False):
     query = {}
     if category:
         query["category"] = {"$in": category.split(",")}
@@ -351,6 +351,21 @@ async def list_products(q: Optional[str] = None, category: Optional[str] = None,
     if ands:
         query["$and"] = ands
     order = {"newest": [("created_at", -1)], "name": [("name", 1)], "brand": [("brand_name", 1), ("name", 1)], "showcase": [("showcase_order", 1)]}.get(sort, [("created_at", -1)])
+    if group:
+        sort_stage = {k: v for k, v in order}
+        pipeline = [
+            {"$match": query},
+            {"$addFields": {"_has_img": {"$cond": [{"$gt": [{"$size": {"$ifNull": ["$images", []]}}, 0]}, 1, 0]},
+                            "_nspecs": {"$size": {"$ifNull": ["$specs", []]}}, "_series": {"$ifNull": ["$series", "$slug"]}}},
+            {"$sort": {"featured": -1, "_has_img": -1, "_nspecs": -1, "name": 1}},
+            {"$group": {"_id": "$_series", "doc": {"$first": "$$ROOT"}, "n": {"$sum": 1}}},
+            {"$replaceRoot": {"newRoot": {"$mergeObjects": ["$doc", {"variant_count": "$n"}]}}},
+            {"$project": {"_id": 0, "_has_img": 0, "_nspecs": 0, "_series": 0}},
+            {"$sort": {**sort_stage, "slug": 1}},
+            {"$facet": {"items": [{"$skip": skip}, {"$limit": limit}], "total": [{"$count": "n"}]}},
+        ]
+        res = (await db.products.aggregate(pipeline).to_list(1))[0]
+        return {"total": res["total"][0]["n"] if res["total"] else 0, "items": res["items"]}
     total = await db.products.count_documents(query)
     items = await db.products.find(query, {"_id": 0}).sort(order).skip(skip).limit(limit).to_list(limit)
     return {"total": total, "items": items}
@@ -372,15 +387,31 @@ async def get_product(slug: str):
     return p
 
 
-@api.get("/products/{slug}/related")
-async def related_products(slug: str):
-    p = await db.products.find_one({"slug": slug}, {"_id": 0, "category": 1, "brand": 1})
+@api.get("/products/{slug}/variants")
+async def product_variants(slug: str):
+    p = await db.products.find_one({"slug": slug}, {"_id": 0, "series": 1, "series_name": 1})
     if not p:
         raise HTTPException(404, "Product not found")
-    items = await db.products.find({"slug": {"$ne": slug}, "category": p["category"]}, {"_id": 0}).limit(4).to_list(4)
-    if len(items) < 4:
-        more = await db.products.find({"slug": {"$nin": [slug] + [i["slug"] for i in items]}, "brand": p["brand"]}, {"_id": 0}).limit(4 - len(items)).to_list(4)
-        items += more
+    if not p.get("series"):
+        return {"series": None, "series_name": "", "items": []}
+    items = await db.products.find({"series": p["series"]}, {"_id": 0, "slug": 1, "name": 1, "model": 1, "images": 1}).sort("model", 1).to_list(500)
+    return {"series": p["series"], "series_name": p.get("series_name", ""), "items": items}
+
+
+@api.get("/products/{slug}/related")
+async def related_products(slug: str):
+    p = await db.products.find_one({"slug": slug}, {"_id": 0, "category": 1, "brand": 1, "series": 1})
+    if not p:
+        raise HTTPException(404, "Product not found")
+    series = p.get("series") or slug
+    items, seen = [], {series}
+    async for d in db.products.find({"category": p["category"], "images.0": {"$exists": True}}, {"_id": 0}).limit(200):
+        k = d.get("series") or d["slug"]
+        if k not in seen:
+            seen.add(k)
+            items.append(d)
+        if len(items) == 4:
+            break
     return items
 
 
@@ -447,7 +478,16 @@ async def create_inquiry(body: InquiryIn, bg: BackgroundTasks):
 
 
 # ---------------- Admin ----------------
+def series_of(doc: dict):
+    m = re.match(r"[A-Za-z0-9]+", (doc.get("model") or "").strip())
+    if not m:
+        return None, ""
+    prefix = m.group(0).upper()
+    return f"{doc.get('brand', '')}-{doc.get('category', '')}-{prefix}".lower(), f"{m.group(0)} Series"
+
+
 async def denorm(doc: dict) -> dict:
+    doc["series"], doc["series_name"] = series_of(doc)
     cat = await db.categories.find_one({"slug": doc.get("category")}, {"_id": 0, "name": 1})
     br = await db.brands.find_one({"slug": doc.get("brand")}, {"_id": 0, "name": 1})
     doc["category_name"] = cat["name"] if cat else ""

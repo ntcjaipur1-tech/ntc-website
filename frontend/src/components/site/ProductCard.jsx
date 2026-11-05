@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight, GitCompare, Check } from "lucide-react";
 import { fileUrl } from "@/lib/api";
 import { useSite } from "@/lib/site";
-import { iconFor } from "@/lib/content";
+import { iconFor, displayName } from "@/lib/content";
 
 export const ProductThumb = ({ product, icon = "box", className = "" }) => {
   const Icon = iconFor(icon);
@@ -29,8 +29,8 @@ export const ProductCard = ({ product, icon }) => {
       </Link>
       <div className="flex flex-1 flex-col p-5">
         <div className="font-mono text-[11px] uppercase tracking-widest text-[color:var(--ntc-sky)]">{product.brand_name || "—"} · {product.category_name}</div>
-        <Link to={`/products/${product.slug}`} data-testid={`product-card-link-${product.slug}`} className="mt-2 font-display text-lg font-semibold text-white leading-snug hover:text-[color:var(--ntc-sky)] transition-colors">{product.name}</Link>
-        {product.model && <div className="mt-1 font-mono text-xs text-slate-400">Model: {product.model}</div>}
+        <Link to={`/products/${product.slug}`} data-testid={`product-card-link-${product.slug}`} className="mt-2 font-display text-lg font-semibold text-white leading-snug hover:text-[color:var(--ntc-sky)] transition-colors">{displayName(product)}</Link>
+        {product.model && <div className="mt-1 flex items-center gap-2 font-mono text-xs text-slate-400"><span className="truncate">{product.variant_count > 1 ? product.series_name : `Model: ${product.model}`}</span>{product.variant_count > 1 && <span data-testid={`product-card-variants-${product.slug}`} className="shrink-0 rounded-full bg-[color:var(--ntc-sky)]/15 px-2 py-0.5 text-[10px] font-semibold text-[color:var(--ntc-sky)]">{product.variant_count} models</span>}</div>}
         {product.short_description && <p className="mt-3 text-sm text-[color:var(--ntc-muted)] line-clamp-2">{product.short_description}</p>}
         <div className="mt-auto flex items-center justify-between pt-5">
           <button data-testid={`product-card-compare-${product.slug}`} onClick={() => toggleCompare(product)} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition-colors ${active ? "bg-[color:var(--ntc-sky)] text-[#04101f]" : "border border-white/10 text-slate-300 hover:border-[color:var(--ntc-sky)]"}`}>

@@ -67,3 +67,10 @@ const SHAPE_BY_CATEGORY = {
 };
 export const shapeFor = (p) => (p?.viewer_shape && p.viewer_shape !== "auto" ? p.viewer_shape : SHAPE_BY_CATEGORY[p?.category] || "box");
 export const VIEWER_SHAPES = ["auto", "plc", "vfd", "hmi", "servo", "sensor", "relay", "meter", "cylinder", "valve", "light", "box"];
+
+export const displayName = (p) => {
+  if (!(p?.variant_count > 1) || !p.series_name) return p?.name;
+  const prefix = p.series_name.replace(/ Series$/, "");
+  const base = p.name.replace(p.model, "").replace(/\s+/g, " ").trim() || p.category_name;
+  return base.toLowerCase().includes(prefix.toLowerCase()) ? base : `${prefix} ${base}`;
+};

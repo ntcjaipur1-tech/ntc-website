@@ -80,7 +80,7 @@ export default function Catalogue() {
   const { data: brands = [] } = useQuery({ queryKey: ["brands"], queryFn: () => api.get("/brands").then((r) => r.data) });
   const { data: facets = [] } = useQuery({ queryKey: ["facets"], queryFn: () => api.get("/products/facets").then((r) => r.data) });
   const [limit, setLimit] = useState(36);
-  const { data, isLoading } = useQuery({ queryKey: ["products", key, limit], queryFn: () => api.get(`/products?${key}${key ? "&" : ""}limit=${limit}`).then((r) => r.data), placeholderData: (prev) => prev });
+  const { data, isLoading } = useQuery({ queryKey: ["products", key, limit], queryFn: () => api.get(`/products?${key}${key ? "&" : ""}limit=${limit}&group=true`).then((r) => r.data), placeholderData: (prev) => prev });
   useEffect(() => setLimit(36), [key]);
   const iconMap = useMemo(() => Object.fromEntries(cats.map((c) => [c.slug, c.icon])), [cats]);
   const active = [...(params.get("category") || "").split(",").filter(Boolean).map((v) => ["category", v]), ...(params.get("brand") || "").split(",").filter(Boolean).map((v) => ["brand", v]), ...params.getAll("spec").map((v) => ["spec", v])];
@@ -112,7 +112,7 @@ export default function Catalogue() {
               <SheetTrigger asChild><button data-testid="mobile-filters-button" className="lg:hidden btn-ghost !py-2 !px-4"><SlidersHorizontal className="h-4 w-4" />Filters</button></SheetTrigger>
               <SheetContent side="left" className="bg-[#050a18] border-white/10 overflow-y-auto"><SheetTitle className="mb-6 text-white">Filters</SheetTitle><Filters {...filterProps} /></SheetContent>
             </Sheet>
-            <span data-testid="catalogue-result-count" className="font-mono text-xs text-slate-400">{data?.total ?? 0} products</span>
+            <span data-testid="catalogue-result-count" className="font-mono text-xs text-slate-400">{data?.total ?? 0} product series</span>
             {active.map((a) => (
               <button key={a.join(":")} data-testid={`active-filter-${a[1].toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} onClick={() => removeChip(a)} className="flex items-center gap-1.5 rounded-full bg-[color:var(--ntc-sky)]/10 border border-[color:var(--ntc-sky)]/30 px-3 py-1 text-xs text-[color:var(--ntc-sky)]">
                 {a[0] === "category" ? cats.find((c) => c.slug === a[1])?.name : a[0] === "brand" ? brands.find((b) => b.slug === a[1])?.name : a[1]}<X className="h-3 w-3" />

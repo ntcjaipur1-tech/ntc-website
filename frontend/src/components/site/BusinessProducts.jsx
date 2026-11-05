@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ArrowUpRight, FileDown } from "lucide-react";
 import { api, fileUrl } from "@/lib/api";
 import { Reveal } from "./Bits";
+import { displayName } from "@/lib/content";
 
 const BusinessCard = ({ p }) => (
   <div data-testid={`biz-product-card-${p.slug}`} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-[#1e5bd8]/40 hover:shadow-[0_24px_50px_rgba(10,26,58,0.12)]">
@@ -13,8 +14,8 @@ const BusinessCard = ({ p }) => (
     </Link>
     <div className="flex flex-1 flex-col p-3.5 sm:p-5">
       <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#1e5bd8]">{p.category_name}</div>
-      <Link to={`/products/${p.slug}`} className="mt-1.5 font-display text-[15px] sm:text-[17px] font-semibold leading-snug text-[#0a1a3a] hover:text-[#1e5bd8] transition-colors">{p.name}</Link>
-      <div className="mt-1 font-mono text-xs text-slate-500">{p.model}</div>
+      <Link to={`/products/${p.slug}`} className="mt-1.5 font-display text-[15px] sm:text-[17px] font-semibold leading-snug text-[#0a1a3a] hover:text-[#1e5bd8] transition-colors">{displayName(p)}</Link>
+      <div className="mt-1 flex items-center gap-2 font-mono text-xs text-slate-500"><span className="truncate">{p.model}</span>{p.variant_count > 1 && <span data-testid={`biz-variant-count-${p.slug}`} className="shrink-0 rounded bg-[#1e5bd8]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#1e5bd8]">{p.variant_count} models</span>}</div>
       <dl className="mt-4 hidden sm:block space-y-1.5 border-t border-slate-100 pt-3">
         {(p.specs || []).slice(0, 2).map((s) => (
           <div key={s.key} className="flex justify-between gap-3 text-[12px]"><dt className="text-slate-500 shrink-0">{s.key}</dt><dd className="text-right text-slate-800 line-clamp-1">{s.value}</dd></div>
@@ -30,7 +31,7 @@ const BusinessCard = ({ p }) => (
 
 export const BusinessProducts = ({ cats }) => {
   const [tab, setTab] = useState("all");
-  const { data } = useQuery({ queryKey: ["home-biz-products", tab], queryFn: () => api.get("/products", { params: tab === "all" ? { featured: true, limit: 8, sort: "brand" } : { category: tab, limit: 8, sort: "brand" } }).then((r) => r.data), placeholderData: (prev) => prev });
+  const { data } = useQuery({ queryKey: ["home-biz-products", tab], queryFn: () => api.get("/products", { params: tab === "all" ? { featured: true, limit: 8, sort: "brand", group: true } : { category: tab, limit: 8, sort: "brand", group: true } }).then((r) => r.data), placeholderData: (prev) => prev });
   const { data: brandList = [] } = useQuery({ queryKey: ["brands"], queryFn: () => api.get("/brands").then((r) => r.data) });
   const tabs = cats.filter((c) => c.product_count > 0);
   const list = data?.items || [];

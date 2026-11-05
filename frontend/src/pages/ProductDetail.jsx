@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { ModelSelector } from "@/components/site/ModelSelector";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, FileDown, GitCompare, Check, Send, Download, PackageCheck, Loader2 } from "lucide-react";
 import { api, fileUrl, waLink, productWaText, trackView } from "@/lib/api";
@@ -58,6 +59,7 @@ export default function ProductDetail() {
             </div>
             <h1 data-testid="product-name" className="mt-5 text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-white leading-tight">{p.name}</h1>
             {p.model && <div data-testid="product-model" className="mt-3 font-mono text-sm text-[color:var(--ntc-sky)]">Model: {p.model}</div>}
+            <ModelSelector slug={p.slug} />
             {p.short_description && <p className="mt-6 text-base text-slate-300 leading-relaxed">{p.short_description}</p>}
 
             <div className="mt-8 flex flex-wrap gap-3">

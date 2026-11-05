@@ -3,11 +3,12 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { api, fileUrl } from "@/lib/api";
+import { displayName } from "@/lib/content";
 
 const SHORT = { "energy-power-meters": "Meters", "process-controllers": "Controllers", "power-quality": "Power Quality", "current-transformers": "CTs", "apfc-controllers": "APFC" };
 
 const MegaPanel = ({ cat, onEnter, onLeave }) => {
-  const { data } = useQuery({ queryKey: ["mega", cat.slug], queryFn: () => api.get("/products", { params: { category: cat.slug, limit: 6, sort: "brand" } }).then((r) => r.data) });
+  const { data } = useQuery({ queryKey: ["mega", cat.slug], queryFn: () => api.get("/products", { params: { category: cat.slug, limit: 6, sort: "brand", group: true } }).then((r) => r.data) });
   return (
     <div data-testid={`category-mega-${cat.slug}`} onMouseEnter={onEnter} onMouseLeave={onLeave} className="absolute inset-x-0 top-full hidden md:block border-t border-slate-200 bg-white shadow-[0_24px_50px_rgba(10,26,58,0.15)]">
       <div className="mx-auto max-w-7xl px-8 py-6 grid grid-cols-12 gap-8">
@@ -21,7 +22,7 @@ const MegaPanel = ({ cat, onEnter, onLeave }) => {
           {(data?.items || []).map((p) => (
             <Link key={p.slug} to={`/products/${p.slug}`} className="flex items-center gap-3 rounded-xl border border-slate-100 p-2.5 hover:border-[#1e5bd8]/40 hover:bg-[#f4f7fb] transition-colors">
               <span className="relative h-12 w-12 shrink-0 rounded-lg bg-white border border-slate-100 overflow-hidden">{p.images?.[0] && <img src={fileUrl(p.images[0])} alt="" className="absolute inset-0 h-full w-full object-contain p-1" />}</span>
-              <span className="min-w-0"><span className="block truncate text-sm font-medium text-[#0a1a3a]">{p.name}</span><span className="block truncate font-mono text-[11px] text-slate-500">{p.brand_name} · {p.model}</span></span>
+              <span className="min-w-0"><span className="block truncate text-sm font-medium text-[#0a1a3a]">{displayName(p)}</span><span className="block truncate font-mono text-[11px] text-slate-500">{p.brand_name} · {p.variant_count > 1 ? `${p.variant_count} models` : p.model}</span></span>
             </Link>
           ))}
         </div>
