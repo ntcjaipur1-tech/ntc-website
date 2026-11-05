@@ -1,0 +1,37 @@
+{
+  "summary": "Iteration 5 tested the hero product slider, the admin showcase page (product pick and drag order), the nav without a hamburger menu, and the catalogue category pills. Backend: added tests/test_hero_showcase.py with 5 tests, all passing; the full suite (excluding chat SSE) passes 70 of 70. GET /api/products/hero returns 14 items, one per category, each with an image and no _id. Pick and reset work, and only one pick per category is kept. Unauthenticated calls return 401/403. Picking a product from the wrong category returns 404. Order changes persist and were restored. Frontend desktop (1920): the counter starts at '01 / 14' and auto-advances after about 5s when the mouse is away. Hovering pauses it (no change over 6.5s). Next, prev and dot-6 work (dot-6 shows PLCs / MiBRX Modular PLC). The quote link goes to /quote?product=mibrx-modular-plc and the details link to /products/<slug>. Clicking the image opens the cube-product-preview dialog with the correct details and quote hrefs. All 6 nav-link-* items navigate and show the active state, and the mobile nav row is hidden on desktop. Mobile (390): no horizontal overflow, no hamburger button, and the 'Quote' button is visible. Swiping left goes to 02 and swiping right goes back to 01. All 6 mobile-nav-link-* items navigate correctly. Admin /admin/showcase shows 14 rows. Changing PLCs and searching DIGIX gives 4 options. Picking digix-2-compact-plc updated showcase-current, the API and the homepage slide; reset brought back MiBRX automatically. Dragging the Counters handle to the top enabled Save; after saving, the API order and the homepage's first slide (COUNTERS) followed. The original order (as it was, alphabetical by category name) was restored and checked in the DB; there are 0 hero_picks left. Catalogue: there are 15 pills (All plus the 14 non-empty categories, with counts). The PLCs pill sets ?category=plcs, the count goes from 375 to 11 series, and the pill turns orange. 'All products' clears the category. Regression: the product page is not hidden under the header at 390 (header bottom 115, breadcrumb below it) or at 1920 (header bottom 104, content at 128). ModelSelector navigates to the variant and highlights the active chip.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PUT /api/admin/hero-order", "issue": "Accepts any strings without validation: no check that each category slug exists and no removal of duplicates. Harmless, but junk can be stored."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "HeroProductSlider (mobile 390)", "issue": "The floating AI assistant toggle (ai-assistant-toggle-button, bottom-right) sits on top of the hero-slider-next arrow when the page is at the top. elementFromPoint on the button's corners returns the AI toggle, so taps on most of the Next arrow open the assistant instead. Move the slider controls (for example, put prev/next on the left or above the dots) or add bottom padding or offset the floating buttons on mobile.", "selector": "[data-testid=hero-slider-next]", "priority": "MEDIUM"},
+      {"component": "HeroProductSlider dots (mobile)", "issue": "Only about 11 of the 14 dots fit on screen, and the row scrolls horizontally. When slides 12 to 14 are active, the active dot is out of view. Scroll the active dot into view or use smaller dots.", "selector": "[data-testid^=hero-slider-dot-]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Home hero mobile 390", "issues": ["The slider renders above the H1 and CTAs, so the 'Powering Industries with Intelligent Automation' headline and 'Explore Our Products' are below the fold on first load. Check that this order is intended."]},
+      {"screen": "Catalogue", "issues": ["When several categories are selected in the sidebar (?category=plcs,vfds), no pill is highlighted, not even 'All'. This is acceptable but could be confusing.", "There is a large empty gap (about 100px) between the pill row and the results header/sidebar at 1920."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_hero_showcase.py", "/app/test_reports/pytest/hero_results.xml", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Fix the overlap between the mobile hero-slider-next arrow and the floating AI assistant toggle",
+    "Optional: scroll the active hero dot into view on mobile",
+    "Optional: validate and deduplicate the categories list in PUT /api/admin/hero-order"
+  ],
+  "critical_code_review_comments": [
+    "HeroProductSlider only pauses on mouse hover. It does not pause on keyboard focus or when prefers-reduced-motion is set, so consider both for accessibility.",
+    "set_hero_pick runs update_many to set hero_pick:false, which leaves a hero_pick:false field on previously picked products. This is harmless.",
+    "ShowcaseCube.jsx is still in the codebase but unused; delete it to avoid dead code."
+  ],
+  "updated_files": ["/app/backend/tests/test_hero_showcase.py"],
+  "success_rate": {"backend": "100%", "frontend": "100% of requested flows (1 medium mobile overlap issue)"},
+  "seed_data_creation": "None. Temporary pick (digix-2-compact-plc) and order changes were reverted; the DB shows the original hero_order and 0 hero_pick:true.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The original hero_order is apfc-controllers, accessories, counters, current-transformers, energy-power-meters, hmis, plcs, power-quality, power-supplies, relays, sensors, process-controllers, timers, vfds (alphabetical by name, with 'APFC' sorting before 'Accessories'). 'ntc-automation--9m81odjd' in the requested testids is the preview host placeholder; real category slugs are plcs, vfds and so on. Run the suite with: cd /app/backend && REACT_APP_BACKEND_URL=<url> pytest tests/ -k 'not test_chat_sse'."
+}

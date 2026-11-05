@@ -394,7 +394,9 @@ class HeroOrderIn(BaseModel):
 
 @api.put("/admin/hero-order")
 async def set_hero_order(body: HeroOrderIn, user=Depends(get_current_admin)):
-    await db.settings.update_one({"key": "hero_order"}, {"$set": {"value": body.categories[:100], "updated_at": now_iso()}}, upsert=True)
+    valid = set(await db.categories.distinct("slug"))
+    cats = list(dict.fromkeys(c for c in body.categories if c in valid))
+    await db.settings.update_one({"key": "hero_order"}, {"$set": {"value": cats, "updated_at": now_iso()}}, upsert=True)
     return {"ok": True}
 
 

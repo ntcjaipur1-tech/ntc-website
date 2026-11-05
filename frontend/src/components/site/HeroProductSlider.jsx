@@ -60,11 +60,11 @@ export const HeroProductSlider = ({ items, onOpen }) => {
       <div className="relative h-[520px] sm:h-[600px]" data-testid="hero-slider-track" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={{ touchAction: "pan-y" }}>
         <AnimatePresence initial={false} custom={dir} mode="popLayout"><Slide key={p.slug} p={p} dir={dir} onOpen={onOpen} /></AnimatePresence>
       </div>
-      <div className="mt-5 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-thin py-1">
+      <div className="mt-5 flex flex-row-reverse sm:flex-row items-center justify-between gap-3 sm:gap-4">
+        <div className="flex min-w-0 items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-thin py-1">
           {items.map((x, k) => (
             <button key={x.slug} onClick={() => jump(k)} data-testid={`hero-slider-dot-${k}`} aria-label={`Show ${x.name}`}
-              className={`h-1.5 shrink-0 rounded-full transition-[width,background-color] duration-300 ${k === i ? "w-8 bg-[#f5821f]" : "w-2.5 bg-white/30 hover:bg-white/60"}`} />
+              className={`h-1.5 shrink-0 rounded-full transition-[width,background-color] duration-300 ${k === i ? "w-6 sm:w-8 bg-[#f5821f]" : "w-1.5 sm:w-2.5 bg-white/30 hover:bg-white/60"}`} />
           ))}
         </div>
         <div className="flex items-center gap-2 shrink-0">

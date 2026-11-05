@@ -103,7 +103,7 @@ export default function Catalogue() {
           <input data-testid="catalogue-search-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by product, model, brand or spec…" className="flex-1 bg-transparent py-2.5 text-sm text-white placeholder:text-slate-500 outline-none" />
           <button data-testid="catalogue-search-button" className="btn-primary !py-2.5 !px-5">Search</button>
         </form>
-        <div data-testid="catalogue-category-pills" className="mt-6 -mx-5 sm:mx-0 flex gap-2 overflow-x-auto scrollbar-thin px-5 sm:px-0 pb-2">
+        <div data-testid="catalogue-category-pills" className="mt-6 -mb-10 md:-mb-16 -mx-5 sm:mx-0 flex gap-2 overflow-x-auto scrollbar-thin px-5 sm:px-0 pb-2">
           {[{ slug: "", name: "All products" }, ...cats.filter((c) => c.product_count > 0)].map((c) => {
             const on = (params.get("category") || "") === c.slug;
             return (
