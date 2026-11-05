@@ -5,7 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { api, fileUrl } from "@/lib/api";
 import { displayName } from "@/lib/content";
 
-const SHORT = { "energy-power-meters": "Meters", "process-controllers": "Controllers", "power-quality": "Power Quality", "current-transformers": "CTs", "apfc-controllers": "APFC" };
+const SHORT = { "energy-power-meters": "Meters", "process-controllers": "Controllers", "power-quality": "Power Quality", "current-transformers": "CTs", "apfc-controllers": "APFC", "industrial-lighting": "Lighting" };
 
 const MegaPanel = ({ cat, onEnter, onLeave }) => {
   const { data } = useQuery({ queryKey: ["mega", cat.slug], queryFn: () => api.get("/products", { params: { category: cat.slug, limit: 6, sort: "brand", group: true } }).then((r) => r.data) });

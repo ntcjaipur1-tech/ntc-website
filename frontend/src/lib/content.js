@@ -73,5 +73,6 @@ export const displayName = (p) => {
   const prefix = p.series_name.replace(/ Series$/, "");
   const base = p.name.replace(p.model, "").replace(/\s+/g, " ").trim() || p.category_name;
   const esc = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (base && prefix.toLowerCase().endsWith(base.toLowerCase())) return prefix;
   return new RegExp(`\\b${esc}\\b`, "i").test(base) ? base : `${prefix} ${base}`;
 };

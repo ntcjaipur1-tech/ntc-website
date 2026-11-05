@@ -61,7 +61,7 @@ export const ProductViewer = ({ product, shape }) => {
   const controls = useRef();
   const [webgl] = useState(hasWebGL);
   const [failed, setFailed] = useState(false);
-  const [mode, setMode] = useState(webgl ? "3d" : "photo");
+  const [mode, setMode] = useState(webgl && !(product?.category === "industrial-lighting" && !product?.model_3d && product?.images?.length) ? "3d" : "photo");
   const [auto, setAuto] = useState(true);
   const [wire, setWire] = useState(false);
   const [bright, setBright] = useState(true);

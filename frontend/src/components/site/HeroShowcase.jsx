@@ -70,14 +70,14 @@ export const HeroShowcase = ({ cats }) => {
           </motion.div>
           <Headline />
           <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 }} className="mt-6 max-w-xl text-base md:text-lg text-slate-300 leading-relaxed">
-            NTC – Nityananda Trading Company supplies PLCs, VFDs, HMIs, sensors, protection relays, APFC controllers, timers and energy meters from Selec, Atsel, Multispan and Trinity — backed by application support for plants, OEMs and panel builders across India.
+            NTC – Nityananda Trading Company supplies PLCs, VFDs, HMIs, sensors, protection relays, APFC controllers, timers, energy meters and industrial LED lighting from Selec, Atsel, Multispan, Trinity and FortuneArrt — backed by application support for plants, OEMs and panel builders across India.
           </motion.p>
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.05 }} className="mt-9 flex flex-wrap gap-3">
             <Link to="/products" data-testid="hero-explore-products-button" className="inline-flex items-center gap-2 rounded-full bg-[#f5821f] px-7 py-3.5 text-sm font-bold text-white shadow-[0_12px_30px_rgba(245,130,31,0.35)] transition-[transform,background-color] hover:-translate-y-0.5 hover:bg-[#e06f0c]">Explore Our Products <ArrowRight className="h-4 w-4" /></Link>
             <Link to="/contact" data-testid="hero-contact-team-button" className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/5 px-7 py-3.5 text-sm font-semibold text-white backdrop-blur transition-[transform,border-color] hover:-translate-y-0.5 hover:border-white">Contact Our Team <ArrowUpRight className="h-4 w-4" /></Link>
           </motion.div>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.25 }} className="mt-10 grid grid-cols-3 gap-3 max-w-lg">
-            {[[Layers, `${allTotal ?? "—"}`, "Catalogue products"], [ShieldCheck, "4", "Trusted brands"], [MapPin, "Jaipur", "Serving India"]].map(([I, v, l]) => (
+            {[[Layers, `${allTotal ?? "—"}`, "Catalogue products"], [ShieldCheck, "5", "Trusted brands"], [MapPin, "Jaipur", "Serving India"]].map(([I, v, l]) => (
               <div key={l} className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur"><I className="h-4 w-4 text-[#f5821f]" /><div className="mt-2 font-display text-lg font-bold text-white">{v}</div><div className="text-[11px] text-slate-400">{l}</div></div>
             ))}
           </motion.div>

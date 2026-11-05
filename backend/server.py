@@ -442,7 +442,8 @@ async def product_variants(slug: str):
         raise HTTPException(404, "Product not found")
     if not p.get("series"):
         return {"series": None, "series_name": "", "items": []}
-    items = await db.products.find({"series": p["series"]}, {"_id": 0, "slug": 1, "name": 1, "model": 1, "images": 1}).sort("model", 1).to_list(500)
+    items = await db.products.find({"series": p["series"]}, {"_id": 0, "slug": 1, "name": 1, "model": 1, "images": 1}).to_list(500)
+    items.sort(key=lambda i: [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", i["model"])])
     return {"series": p["series"], "series_name": p.get("series_name", ""), "items": items}
 
 
@@ -578,6 +579,8 @@ async def update_product(pid: str, body: ProductIn, user=Depends(get_current_adm
         raise HTTPException(404, "Product not found")
     await require_category(body.category)
     doc = await denorm(body.model_dump())
+    if existing.get("series") and existing.get("model") == body.model:
+        doc["series"], doc["series_name"] = existing["series"], existing.get("series_name", "")
     doc["updated_at"] = now_iso()
     await db.products.update_one({"id": pid}, {"$set": doc})
     return await db.products.find_one({"id": pid}, {"_id": 0})
