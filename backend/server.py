@@ -330,8 +330,10 @@ async def product_facets(category: Optional[str] = None):
 async def list_products(q: Optional[str] = None, category: Optional[str] = None, brand: Optional[str] = None,
                         spec: List[str] = Query(default=[]), featured: Optional[bool] = None, showcase: Optional[bool] = None,
                         sort: str = "newest", limit: int = Query(60, ge=1, le=1000), skip: int = 0, group: bool = False,
-                        light_type: Optional[str] = None):
+                        light_type: Optional[str] = None, product_type: Optional[str] = None):
     query = {}
+    if product_type:
+        query["product_type"] = product_type
     if light_type:
         query["light_family"] = {"$in": light_type.split(",")}
     if category:
@@ -385,6 +387,28 @@ async def lighting_types():
     ]).to_list(20)
     by = {r["_id"]: r for r in rows}
     return [{"name": t, "series": len(by[t]["series"]), "models": by[t]["models"]} for t in LIGHT_TYPES if t in by]
+
+
+@api.get("/categories/{slug}/menu")
+async def category_menu(slug: str):
+    rows = await db.products.aggregate([
+        {"$match": {"category": slug}},
+        {"$addFields": {"_has_img": {"$cond": [{"$gt": [{"$size": {"$ifNull": ["$images", []]}}, 0]}, 1, 0]}}},
+        {"$sort": {"_has_img": -1, "name": 1}},
+        {"$group": {"_id": {"$ifNull": ["$series", "$slug"]}, "type": {"$first": {"$ifNull": ["$product_type", "Other"]}},
+                    "slug": {"$first": "$slug"}, "name": {"$first": "$name"}, "series_name": {"$first": "$series_name"},
+                    "image": {"$first": {"$arrayElemAt": ["$images", 0]}}, "n": {"$sum": 1}}},
+    ]).to_list(1000)
+    groups = {}
+    for r in rows:
+        label = r["series_name"] if r["n"] > 1 and r.get("series_name") else r["name"]
+        groups.setdefault(r["type"], []).append({"label": label, "slug": r["slug"], "models": r["n"], "image": r.get("image")})
+    out = []
+    for t, items in groups.items():
+        items.sort(key=lambda i: i["label"].lower())
+        out.append({"type": t, "series": len(items), "items": items})
+    out.sort(key=lambda g: (-g["series"], g["type"]))
+    return out
 
 
 @api.get("/products/hero")

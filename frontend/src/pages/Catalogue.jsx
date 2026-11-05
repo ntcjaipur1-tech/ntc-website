@@ -84,7 +84,7 @@ export default function Catalogue() {
   const { data, isLoading } = useQuery({ queryKey: ["products", key, limit], queryFn: () => api.get(`/products?${key}${key ? "&" : ""}limit=${limit}&group=true`).then((r) => r.data), placeholderData: (prev) => prev });
   useEffect(() => setLimit(36), [key]);
   const iconMap = useMemo(() => Object.fromEntries(cats.map((c) => [c.slug, c.icon])), [cats]);
-  const active = [...(params.get("category") || "").split(",").filter(Boolean).map((v) => ["category", v]), ...(params.get("light_type") || "").split(",").filter(Boolean).map((v) => ["light_type", v]), ...(params.get("brand") || "").split(",").filter(Boolean).map((v) => ["brand", v]), ...params.getAll("spec").map((v) => ["spec", v])];
+  const active = [...(params.get("category") || "").split(",").filter(Boolean).map((v) => ["category", v]), ...(params.get("light_type") || "").split(",").filter(Boolean).map((v) => ["light_type", v]), ...(params.get("product_type") ? [["product_type", params.get("product_type")]] : []), ...(params.get("brand") || "").split(",").filter(Boolean).map((v) => ["brand", v]), ...params.getAll("spec").map((v) => ["spec", v])];
   const catTitle = cats.find((c) => c.slug === params.get("category"));
 
   const submitSearch = (e) => { e.preventDefault(); const p = new URLSearchParams(params); q ? p.set("q", q) : p.delete("q"); setParam(p); };
@@ -109,7 +109,7 @@ export default function Catalogue() {
             const on = (params.get("category") || "") === c.slug;
             return (
               <button key={c.slug || "all"} type="button" data-testid={`catalogue-pill-${c.slug || "all"}`}
-                onClick={() => { const p = new URLSearchParams(params); c.slug ? p.set("category", c.slug) : p.delete("category"); p.delete("light_type"); setParam(p); }}
+                onClick={() => { const p = new URLSearchParams(params); c.slug ? p.set("category", c.slug) : p.delete("category"); p.delete("light_type"); p.delete("product_type"); setParam(p); }}
                 className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm transition-colors ${on ? "border-transparent bg-[#f5821f] text-white font-semibold" : "border-white/15 bg-white/5 text-slate-200 hover:border-white/40 hover:text-white"}`}>
                 {c.name}{c.slug && <span className={`ml-1.5 font-mono text-[11px] ${on ? "text-white/80" : "text-slate-500"}`}>{c.product_count}</span>}
               </button>
