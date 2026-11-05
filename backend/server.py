@@ -329,8 +329,11 @@ async def product_facets(category: Optional[str] = None):
 @api.get("/products")
 async def list_products(q: Optional[str] = None, category: Optional[str] = None, brand: Optional[str] = None,
                         spec: List[str] = Query(default=[]), featured: Optional[bool] = None, showcase: Optional[bool] = None,
-                        sort: str = "newest", limit: int = Query(60, ge=1, le=1000), skip: int = 0, group: bool = False):
+                        sort: str = "newest", limit: int = Query(60, ge=1, le=1000), skip: int = 0, group: bool = False,
+                        light_type: Optional[str] = None):
     query = {}
+    if light_type:
+        query["light_family"] = {"$in": light_type.split(",")}
     if category:
         query["category"] = {"$in": category.split(",")}
     if brand:
@@ -369,6 +372,19 @@ async def list_products(q: Optional[str] = None, category: Optional[str] = None,
     total = await db.products.count_documents(query)
     items = await db.products.find(query, {"_id": 0}).sort(order).skip(skip).limit(limit).to_list(limit)
     return {"total": total, "items": items}
+
+
+LIGHT_TYPES = ["Flameproof", "High Bay", "Well Glass & Pit", "Cleanroom", "Panel", "Facade"]
+
+
+@api.get("/lighting/types")
+async def lighting_types():
+    rows = await db.products.aggregate([
+        {"$match": {"light_family": {"$in": LIGHT_TYPES}}},
+        {"$group": {"_id": "$light_family", "series": {"$addToSet": "$series"}, "models": {"$sum": 1}}},
+    ]).to_list(20)
+    by = {r["_id"]: r for r in rows}
+    return [{"name": t, "series": len(by[t]["series"]), "models": by[t]["models"]} for t in LIGHT_TYPES if t in by]
 
 
 @api.get("/products/hero")

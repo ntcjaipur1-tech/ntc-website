@@ -42,6 +42,15 @@ def light_type(card):
     return TYPE_BY_CODE.get(code) or TYPE_BY_LABEL.get(card["type"].strip().lower()) or f"{card['family']} Light"
 
 
+def family_of(ltype):
+    t = ltype.lower()
+    for key, fam in (("flameproof", "Flameproof"), ("increased safety", "Flameproof"), ("high bay", "High Bay"), ("cleanroom", "Cleanroom"),
+                     ("panel", "Panel"), ("facade", "Facade"), ("power can", "Facade")):
+        if key in t:
+            return fam
+    return "Well Glass & Pit"
+
+
 def model_code(card_code, row):
     row = CODE_FIX.get(row.strip(), row.strip())
     base = card_code.split(" / ")[0]
@@ -97,7 +106,7 @@ async def main():
                     "short_description": f"FortuneArrt {ltype}" + (f" – {', '.join(bits)}." if bits else "."),
                     "overview": "", "specs": specs, "features": notes, "applications": [], "faqs": [], "images": [image], "model_3d": "",
                     "viewer_shape": "auto", "datasheet": "", "downloads": [], "featured": False, "in_stock": True, "showcase": False, "showcase_order": 99,
-                    "series": series, "series_name": ltype if ltype.upper().startswith(code.upper() + " ") else f"{code} {ltype}", "source": "FortuneArrt lighting catalogue",
+                    "light_family": family_of(ltype), "series": series, "series_name": ltype if ltype.upper().startswith(code.upper() + " ") else f"{code} {ltype}", "source": "FortuneArrt lighting catalogue",
                     "created_at": now(), "updated_at": now()})
                 added += 1
     print("added", added)

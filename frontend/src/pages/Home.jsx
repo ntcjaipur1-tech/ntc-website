@@ -6,6 +6,7 @@ import { IMAGES, INDUSTRIES, WHY, iconFor } from "@/lib/content";
 import { Reveal, SectionHeading, WhatsAppIcon } from "@/components/site/Bits";
 import { HeroShowcase } from "@/components/site/HeroShowcase";
 import { BusinessProducts } from "@/components/site/BusinessProducts";
+import { LightingHighlight } from "@/components/site/LightingHighlight";
 import { QuoteForm } from "@/components/site/QuoteForm";
 
 const Categories = ({ cats }) => (
@@ -130,6 +131,7 @@ export default function Home() {
       <HeroShowcase cats={cats} />
       <Categories cats={cats} />
       <BusinessProducts cats={cats} />
+      <LightingHighlight />
       <About />
       <Industries />
       <Why />
