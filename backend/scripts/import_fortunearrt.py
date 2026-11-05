@@ -66,9 +66,10 @@ async def main():
             ltype = light_type(card)
             buf = io.BytesIO()
             def render():
-                im = crop_card(page, i, card["photo_box"])
-                k = 720 / max(im.size)
-                if k > 1:
+                hd = SRC / "crops_hd" / f"{page}_{i}.png"
+                im = Image.open(hd).convert("RGB") if hd.exists() else crop_card(page, i, card["photo_box"])
+                k = (1000 if hd.exists() else 720) / max(im.size)
+                if k > 1 or hd.exists():
                     im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
                 im.save(buf, "JPEG", quality=90)
             await asyncio.to_thread(render)
