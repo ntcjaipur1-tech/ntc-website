@@ -33,6 +33,8 @@ Premium industrial automation website + B2B platform for NTC, Jaipur: dark navy/
 - (Jun 2026) Multi-product quote: quote list (localStorage ntc_quote via SiteProvider basket/addToBasket/removeFromBasket/inBasket/clearBasket), "Add to quote list" on product page + "Quote" on product cards, nav Quote badge count. QuoteForm uses ItemsEditor (QuoteItems.jsx) rows; POST /api/inquiries accepts items[] (≤30); product summary "<first> (+N more)". Owner email + admin detail show item table.
 - (Jun 2026) Customer confirmation email (customer_confirmation_html) sent to enquirer after owner email. WhatsApp owner alert via CallMeBot (whatsapp_service.py; needs CALLMEBOT_API_KEY secret, CALLMEBOT_PHONE=+919694095993 in .env); silently skipped when key missing.
 - (Jun 2026) Daily enquiry summary: .emergent/crons.yml "daily-enquiry-sum" 0 21 * * * Asia/Kolkata → POST /api/cron/daily-summary (Bearer WEBHOOK_CRON_SECRET, idempotent via db.cron_runs _id=run_id, background send of daily_summary_html to OWNER_EMAIL; sends even with 0 enquiries). Quote list WhatsApp share: "Send list on WhatsApp" in ItemsEditor (testid {prefix}-share-whatsapp) builds wa.me message of all rows.
+- (Jun 2026) Faster owner alerts: create_inquiry now awaits email_owner (before response) instead of background; send_email retries 3x on 429/5xx/network (12s timeout); inquiry.owner_email = sent|failed (+owner_email_at), shown in admin detail "Email alert". Cron owner-email-retry */15 → POST /api/cron/email-retry resends failed ones (last 2 days). Shared _cron_accept() for cron auth/idempotency. Customer email + WhatsApp still background (notify_customer).
+
 
 
 

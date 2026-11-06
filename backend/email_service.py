@@ -1,5 +1,6 @@
 import os
 import re
+import asyncio
 import ipaddress
 import logging
 import httpx
@@ -89,9 +90,20 @@ async def send_email(*, to: str, subject: str, html: str):
     payload = {"to": [to], "subject": subject, "html": html, "from_name": os.environ["EMAIL_FROM_NAME"]}
     if os.environ.get("OWNER_EMAIL"):
         payload["contact_email"] = os.environ["OWNER_EMAIL"]
-    async with httpx.AsyncClient(timeout=30) as client:
-        resp = await client.post(f"{EMAIL_BASE_URL}/api/v1/email/send",
-                                 headers={"X-Email-Key": os.environ["EMERGENT_EMAIL_KEY"]}, json=payload)
+    resp = None
+    for attempt in range(3):
+        try:
+            async with httpx.AsyncClient(timeout=12) as client:
+                resp = await client.post(f"{EMAIL_BASE_URL}/api/v1/email/send",
+                                         headers={"X-Email-Key": os.environ["EMERGENT_EMAIL_KEY"]}, json=payload)
+            if resp.status_code != 429 and resp.status_code < 500:
+                break
+        except httpx.HTTPError as e:
+            logger.warning(f"Email send attempt {attempt + 1} error: {type(e).__name__}")
+        await asyncio.sleep(2 * (attempt + 1))
+    if resp is None:
+        logger.error("Email send failed: no response")
+        return None
     if resp.status_code >= 400:
         try:
             info = resp.json()

@@ -21,7 +21,7 @@ const Detail = ({ inq, onUpdated, onClose }) => {
     if (!window.confirm("Delete this inquiry?")) return;
     try { await api.delete(`/admin/inquiries/${inq.id}`); toast.success("Inquiry deleted"); onClose(true); } catch (e) { toast.error(formatApiError(e)); }
   };
-  const rows = [["Company", inq.company], ["Phone", inq.phone], ["Email", inq.email], ["Location", inq.location], ["Product", inq.product], ["Brand / Model", inq.brand_model], ["Quantity", inq.quantity], ["Technical requirements", inq.technical_requirements], ["Message", inq.message], ["Source", inq.source?.replace(/_/g, " ")], ["Received", fmt(inq.created_at)]];
+  const rows = [["Company", inq.company], ["Phone", inq.phone], ["Email", inq.email], ["Location", inq.location], ["Product", inq.product], ["Brand / Model", inq.brand_model], ["Quantity", inq.quantity], ["Technical requirements", inq.technical_requirements], ["Message", inq.message], ["Source", inq.source?.replace(/_/g, " ")], ["Received", fmt(inq.created_at)], ["Email alert", inq.owner_email && `${inq.owner_email === "sent" ? "Sent" : "Failed — retrying"} · ${fmt(inq.owner_email_at)}`]];
   return (
     <div data-testid="inquiry-detail" className="space-y-6">
       <div><div className="font-mono text-xs text-[color:var(--ntc-sky)]">{inq.ref}</div><h3 className="mt-1 text-xl font-semibold text-white">{inq.name}</h3></div>

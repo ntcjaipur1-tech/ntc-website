@@ -553,12 +553,18 @@ async def track(body: TrackIn):
 
 
 # ---------------- Inquiries ----------------
-async def notify_owner(inq: dict):
+async def email_owner(inq: dict) -> bool:
     try:
-        await send_email(to=os.environ["OWNER_EMAIL"], subject=f"New NTC quotation request {inq['ref']} - {inq['name']}",
-                         html=inquiry_email_html(inq))
+        sent = await send_email(to=os.environ["OWNER_EMAIL"], subject=f"New NTC quotation request {inq['ref']} - {inq['name']}",
+                                html=inquiry_email_html(inq))
     except Exception as e:
         logger.error(f"Inquiry email failed: {e}")
+        sent = None
+    await db.inquiries.update_one({"id": inq["id"]}, {"$set": {"owner_email": "sent" if sent else "failed", "owner_email_at": now_iso()}})
+    return bool(sent)
+
+
+async def notify_customer(inq: dict):
     try:
         await send_email(to=inq["email"], subject=f"We received your quotation request {inq['ref']} - NTC Jaipur",
                          html=customer_confirmation_html(inq))
@@ -592,7 +598,8 @@ async def create_inquiry(body: InquiryIn, bg: BackgroundTasks):
             doc["product"] = p["name"]
     await db.inquiries.insert_one(doc)
     doc.pop("_id", None)
-    bg.add_task(notify_owner, doc)
+    await email_owner(doc)
+    bg.add_task(notify_customer, doc)
     return {"id": doc["id"], "ref": doc["ref"], "status": "new"}
 
 
@@ -944,9 +951,22 @@ async def send_daily_summary(run_id: str):
         await db.cron_runs.update_one({"_id": run_id}, {"$set": {"status": "failed", "finished_at": now_iso()}})
 
 
-@api.post("/cron/daily-summary", status_code=202)
-async def cron_daily_summary(request: Request, bg: BackgroundTasks):
+async def retry_owner_emails():
+    since = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
+    async for inq in db.inquiries.find({"owner_email": "failed", "created_at": {"$gte": since}}, {"_id": 0}).limit(20):
+        await email_owner(inq)
+
+
+@api.post("/cron/email-retry", status_code=202)
+async def cron_email_retry(request: Request, bg: BackgroundTasks):
     # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    run_id = await _cron_accept(request, "email-retry")
+    if run_id:
+        bg.add_task(retry_owner_emails)
+    return {"ok": True, "duplicate": not run_id}
+
+
+async def _cron_accept(request: Request, job: str):
     auth = request.headers.get("authorization", "")
     token = auth[7:] if auth.lower().startswith("bearer ") else ""
     if not token or not secrets.compare_digest(token, os.environ["WEBHOOK_CRON_SECRET"]):
@@ -961,8 +981,17 @@ async def cron_daily_summary(request: Request, bg: BackgroundTasks):
     if not run_id:
         raise HTTPException(400, "Missing run id")
     try:
-        await db.cron_runs.insert_one({"_id": run_id, "job": "daily-summary", "status": "queued", "created_at": now_iso()})
+        await db.cron_runs.insert_one({"_id": run_id, "job": job, "status": "queued", "created_at": now_iso()})
     except DuplicateKeyError:
+        return None
+    return run_id
+
+
+@api.post("/cron/daily-summary", status_code=202)
+async def cron_daily_summary(request: Request, bg: BackgroundTasks):
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    run_id = await _cron_accept(request, "daily-summary")
+    if not run_id:
         return {"ok": True, "duplicate": True}
     bg.add_task(send_daily_summary, run_id)
     return {"ok": True}
