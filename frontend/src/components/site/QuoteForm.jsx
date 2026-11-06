@@ -2,9 +2,11 @@ import { useState } from "react";
 import { CheckCircle2, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiError, waLink } from "@/lib/api";
+import { useSite } from "@/lib/site";
 import { WhatsAppIcon } from "./Bits";
+import { ItemsEditor, emptyItem } from "./QuoteItems";
 
-const EMPTY = { name: "", company: "", phone: "", email: "", location: "", product: "", brand_model: "", quantity: "", technical_requirements: "", message: "" };
+const EMPTY = { name: "", company: "", phone: "", email: "", location: "", technical_requirements: "", message: "" };
 
 const Field = ({ label, children, className = "" }) => (
   <label className={`block ${className}`}>
@@ -14,7 +16,14 @@ const Field = ({ label, children, className = "" }) => (
 );
 
 export const QuoteForm = ({ product, compact = false, source = "quote_form", testPrefix = "quote", onDone }) => {
-  const [f, setF] = useState({ ...EMPTY, product: product?.name || "", brand_model: product ? [product.brand_name, product.model].filter(Boolean).join(" / ") : "" });
+  const { basket, removeFromBasket, clearBasket } = useSite();
+  const [f, setF] = useState({ ...EMPTY });
+  const initItems = () => {
+    const rows = basket.map((b) => ({ ...emptyItem(), product: b.name, product_slug: b.slug, brand_model: b.brand_model, quantity: b.quantity || "1", image: b.image }));
+    if (product && !rows.some((r) => r.product_slug === product.slug)) rows.unshift({ ...emptyItem(), product: product.name, product_slug: product.slug, brand_model: [product.brand_name, product.model].filter(Boolean).join(" / "), image: product.images?.[0] || "" });
+    return rows.length ? rows : [emptyItem()];
+  };
+  const [items, setItems] = useState(initItems);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -23,8 +32,10 @@ export const QuoteForm = ({ product, compact = false, source = "quote_form", tes
     e.preventDefault();
     setBusy(true);
     try {
-      const { data } = await api.post("/inquiries", { ...f, product_slug: product?.slug || "", source });
-      setDone(data);
+      const clean = items.filter((i) => i.product.trim()).map(({ product: pr, product_slug, brand_model, quantity }) => ({ product: pr.trim(), product_slug, brand_model, quantity }));
+      const { data } = await api.post("/inquiries", { ...f, items: clean, product_slug: product?.slug || "", source });
+      setDone({ ...data, count: clean.length, first: clean[0] });
+      clearBasket();
       toast.success(`Inquiry ${data.ref} received. Our team will contact you shortly.`);
       onDone?.(data);
     } catch (err) {
@@ -34,15 +45,15 @@ export const QuoteForm = ({ product, compact = false, source = "quote_form", tes
   };
 
   if (done) {
-    const text = `Hello NTC, I just submitted quotation request ${done.ref} for ${f.product || "your products"}${f.quantity ? ` (Qty: ${f.quantity})` : ""}. Name: ${f.name}, ${f.company}.`;
+    const text = `Hello NTC, I just submitted quotation request ${done.ref} for ${done.count > 1 ? `${done.count} products` : done.first?.product || "your products"}${done.count === 1 && done.first?.quantity ? ` (Qty: ${done.first.quantity})` : ""}. Name: ${f.name}, ${f.company}.`;
     return (
       <div ref={(el) => el && el.getBoundingClientRect().top < 80 && el.scrollIntoView({ behavior: "smooth", block: "center" })} data-testid={`${testPrefix}-success`} className="rounded-2xl border border-emerald-400/30 bg-emerald-400/5 p-6">
         <CheckCircle2 className="h-8 w-8 text-emerald-400" />
         <h3 className="mt-3 text-lg font-semibold text-white">Thank you, {f.name.trim()}!</h3>
-        <p className="mt-1 text-sm text-slate-300">Your request <span data-testid={`${testPrefix}-ref`} className="font-mono text-[color:var(--ntc-sky)]">{done.ref}</span> has been saved. The NTC team will get back to you with a quotation.</p>
+        <p className="mt-1 text-sm text-slate-300">Your request <span data-testid={`${testPrefix}-ref`} className="font-mono text-[color:var(--ntc-sky)]">{done.ref}</span> has been saved{done.count > 1 ? ` with ${done.count} products` : ""}. A confirmation email is on its way to <span data-testid={`${testPrefix}-confirm-email`} className="text-white">{f.email}</span>, and the NTC team will get back to you with a quotation.</p>
         <div className="mt-5 flex flex-wrap gap-3">
           <a href={waLink(text)} target="_blank" rel="noreferrer" data-testid={`${testPrefix}-success-whatsapp`} className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1fbe5b] transition-colors"><WhatsAppIcon className="h-4 w-4" />Follow up on WhatsApp</a>
-          <button data-testid={`${testPrefix}-new-button`} onClick={() => { setDone(null); setF({ ...EMPTY }); }} className="btn-ghost !py-2.5">New request</button>
+          <button data-testid={`${testPrefix}-new-button`} onClick={() => { setDone(null); setF({ ...EMPTY }); setItems([emptyItem()]); }} className="btn-ghost !py-2.5">New request</button>
         </div>
       </div>
     );
@@ -56,9 +67,7 @@ export const QuoteForm = ({ product, compact = false, source = "quote_form", tes
       <Field label="Phone *"><input required minLength={6} data-testid={`${testPrefix}-phone-input`} className="input-dark" value={f.phone} onChange={set("phone")} placeholder="+91" /></Field>
       <Field label="Email *"><input required type="email" data-testid={`${testPrefix}-email-input`} className="input-dark" value={f.email} onChange={set("email")} placeholder="you@company.com" /></Field>
       <Field label="Location / City"><input data-testid={`${testPrefix}-location-input`} className="input-dark" value={f.location} onChange={set("location")} placeholder="City, State" /></Field>
-      <Field label="Product"><input data-testid={`${testPrefix}-product-input`} className="input-dark" value={f.product} onChange={set("product")} placeholder="e.g. VFD, PLC" /></Field>
-      <Field label="Brand / Model"><input data-testid={`${testPrefix}-brand-model-input`} className="input-dark" value={f.brand_model} onChange={set("brand_model")} placeholder="Preferred brand or model" /></Field>
-      <Field label="Quantity"><input data-testid={`${testPrefix}-quantity-input`} className="input-dark" value={f.quantity} onChange={set("quantity")} placeholder="e.g. 10 nos" /></Field>
+      <ItemsEditor items={items} setItems={setItems} onRemove={(it) => it.product_slug && removeFromBasket(it.product_slug)} testPrefix={testPrefix} compact={compact} />
       <Field label="Technical requirements" className={compact ? "" : "sm:col-span-2"}><textarea rows={compact ? 2 : 3} data-testid={`${testPrefix}-tech-input`} className="input-dark resize-none" value={f.technical_requirements} onChange={set("technical_requirements")} placeholder="Voltage, kW rating, I/O count, communication protocol…" /></Field>
       <Field label="Message" className={compact ? "" : "sm:col-span-2"}><textarea rows={compact ? 2 : 3} data-testid={`${testPrefix}-message-input`} className="input-dark resize-none" value={f.message} onChange={set("message")} placeholder="Anything else we should know" /></Field>
       <div className={`flex flex-wrap items-center gap-3 ${compact ? "" : "sm:col-span-2"}`}>

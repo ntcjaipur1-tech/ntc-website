@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, GitCompare, Check } from "lucide-react";
+import { ArrowUpRight, GitCompare, Check, ListPlus } from "lucide-react";
 import { fileUrl } from "@/lib/api";
 import { useSite } from "@/lib/site";
 import { iconFor, displayName } from "@/lib/content";
@@ -18,7 +18,7 @@ export const ProductThumb = ({ product, icon = "box", className = "" }) => {
 };
 
 export const ProductCard = ({ product, icon }) => {
-  const { toggleCompare, inCompare } = useSite();
+  const { toggleCompare, inCompare, addToBasket, removeFromBasket, inBasket } = useSite();
   const active = inCompare(product.slug);
   return (
     <div data-testid={`product-card-${product.slug}`} className="group relative flex flex-col rounded-2xl glass card-hover overflow-hidden">
@@ -36,7 +36,12 @@ export const ProductCard = ({ product, icon }) => {
           <button data-testid={`product-card-compare-${product.slug}`} onClick={() => toggleCompare(product)} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition-colors ${active ? "bg-[color:var(--ntc-sky)] text-[#061334]" : "border border-white/10 text-slate-300 hover:border-[color:var(--ntc-sky)]"}`}>
             {active ? <Check className="h-3.5 w-3.5" /> : <GitCompare className="h-3.5 w-3.5" />} {active ? "Added" : "Compare"}
           </button>
-          <Link to={`/products/${product.slug}`} className="inline-flex items-center gap-1 text-sm text-white hover:text-[color:var(--ntc-sky)]">View <ArrowUpRight className="h-4 w-4" /></Link>
+          <div className="flex items-center gap-1.5">
+            <button data-testid={`product-card-quote-${product.slug}`} onClick={() => (inBasket(product.slug) ? removeFromBasket(product.slug) : addToBasket(product))} title={inBasket(product.slug) ? "In quote list" : "Add to quote list"} className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs transition-colors ${inBasket(product.slug) ? "bg-[#f5821f] text-white" : "border border-white/10 text-slate-300 hover:border-[#f5821f]"}`}>
+              {inBasket(product.slug) ? <Check className="h-3.5 w-3.5" /> : <ListPlus className="h-3.5 w-3.5" />} Quote
+            </button>
+            <Link to={`/products/${product.slug}`} className="inline-flex items-center gap-1 px-1 text-sm text-white hover:text-[color:var(--ntc-sky)]">View <ArrowUpRight className="h-4 w-4" /></Link>
+          </div>
         </div>
       </div>
     </div>

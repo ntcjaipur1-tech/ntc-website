@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ModelSelector } from "@/components/site/ModelSelector";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, FileDown, GitCompare, Check, Send, Download, PackageCheck, Loader2 } from "lucide-react";
+import { ChevronRight, FileDown, GitCompare, Check, Send, Download, PackageCheck, Loader2, ListPlus } from "lucide-react";
 import { api, fileUrl, waLink, productWaText, trackView } from "@/lib/api";
 import { useSite } from "@/lib/site";
 import { shapeFor } from "@/lib/content";
@@ -22,7 +22,7 @@ const List = ({ items, testid }) => items?.length ? (
 
 export default function ProductDetail() {
   const { slug } = useParams();
-  const { setWaText, toggleCompare, inCompare } = useSite();
+  const { setWaText, toggleCompare, inCompare, addToBasket, removeFromBasket, inBasket } = useSite();
   const [quoteOpen, setQuoteOpen] = useState(false);
   const { data: p, isLoading, isError } = useQuery({ queryKey: ["product", slug], queryFn: () => api.get(`/products/${slug}`).then((r) => r.data) });
   const { data: related = [] } = useQuery({ queryKey: ["related", slug], queryFn: () => api.get(`/products/${slug}/related`).then((r) => r.data), enabled: !!p });
@@ -64,6 +64,7 @@ export default function ProductDetail() {
 
             <div className="mt-8 flex flex-wrap gap-3">
               <button data-testid="product-request-quote-button" onClick={() => setQuoteOpen(true)} className="btn-primary"><Send className="h-4 w-4" />Request Quote</button>
+              <button data-testid="product-add-to-quote-button" onClick={() => (inBasket(p.slug) ? removeFromBasket(p.slug) : addToBasket(p))} className={`inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold border transition-colors ${inBasket(p.slug) ? "border-[#f5821f] bg-[#f5821f]/10 text-[#f5a25a]" : "border-[#f5821f]/50 text-white hover:bg-[#f5821f]/10"}`}>{inBasket(p.slug) ? <Check className="h-4 w-4" /> : <ListPlus className="h-4 w-4" />}{inBasket(p.slug) ? "In quote list" : "Add to quote list"}</button>
               <a data-testid="product-whatsapp-button" href={waLink(productWaText(p))} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-semibold text-white transition-[transform,background-color] hover:bg-[#1fbe5b] hover:-translate-y-0.5"><WhatsAppIcon className="h-4 w-4" />WhatsApp</a>
               {p.datasheet && <a data-testid="product-datasheet-button" href={fileUrl(p.datasheet)} target="_blank" rel="noreferrer" className="btn-ghost"><FileDown className="h-4 w-4" />Datasheet</a>}
               <button data-testid="product-compare-button" onClick={() => toggleCompare(p)} className={`inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm border transition-colors ${active ? "border-[color:var(--ntc-sky)] text-[color:var(--ntc-sky)]" : "border-white/10 text-slate-300 hover:border-white/30"}`}>{active ? <Check className="h-4 w-4" /> : <GitCompare className="h-4 w-4" />}{active ? "In compare" : "Compare"}</button>

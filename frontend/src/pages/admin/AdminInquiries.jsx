@@ -30,6 +30,19 @@ const Detail = ({ inq, onUpdated, onClose }) => {
         <a data-testid="inquiry-email-customer" href={`mailto:${inq.email}?subject=${encodeURIComponent(`NTC quotation ${inq.ref}`)}`} className="inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-2 text-xs text-white"><Mail className="h-4 w-4" />Email</a>
         <a href={`tel:${inq.phone}`} className="inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-2 text-xs text-white"><Phone className="h-4 w-4" />Call</a>
       </div>
+      {inq.items?.length > 0 && (
+        <div data-testid="inquiry-items">
+          <span className="mb-2 block text-xs text-slate-400">Products requested ({inq.items.length})</span>
+          <div className="overflow-hidden rounded-xl border border-white/10">
+            {inq.items.map((it, i) => (
+              <div key={i} data-testid={`inquiry-item-${i}`} className="flex items-start justify-between gap-3 border-b border-white/5 px-4 py-2.5 text-sm last:border-0">
+                <div className="min-w-0">{it.product_slug ? <a href={`/products/${it.product_slug}`} target="_blank" rel="noreferrer" className="text-white hover:text-[color:var(--ntc-sky)]">{it.product}</a> : <span className="text-white">{it.product}</span>}<div className="text-xs text-slate-500">{it.brand_model}</div></div>
+                <span className="shrink-0 font-mono text-xs text-slate-300">Qty {it.quantity || "—"}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <div>
         <span className="mb-2 block text-xs text-slate-400">Status</span>
         <div className="flex flex-wrap gap-2">{STATUSES.map((s) => <button key={s} data-testid={`inquiry-status-${s}`} onClick={() => update({ status: s })} className={`rounded-full px-3 py-1.5 text-xs capitalize ${inq.status === s ? "ring-1 ring-[color:var(--ntc-sky)] " + COLORS[s] : "bg-white/5 text-slate-400"}`}>{s}</button>)}</div>

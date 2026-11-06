@@ -4,6 +4,7 @@ import { ArrowUpRight, Phone } from "lucide-react";
 import { Logo } from "./Logo";
 import { CategoryBar } from "./CategoryBar";
 import { CONTACT } from "@/lib/api";
+import { useSite } from "@/lib/site";
 
 const LINKS = [
   { to: "/", label: "Home", end: true },
@@ -19,6 +20,7 @@ const slug = (l) => l.label.toLowerCase().replace(/\s+/g, "-");
 export const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
   const loc = useLocation();
+  const { basket } = useSite();
 
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 20);
@@ -45,8 +47,9 @@ export const Navbar = () => {
             </NavLink>
           ))}
         </div>
-        <Link to="/quote" data-testid="nav-request-quote-button" className="btn-primary shrink-0 !py-2 !px-4 text-sm sm:!py-2.5 sm:!px-5">
+        <Link to="/quote" data-testid="nav-request-quote-button" className="btn-primary relative shrink-0 !py-2 !px-4 text-sm sm:!py-2.5 sm:!px-5">
           <span className="hidden sm:inline">Request Quote</span><span className="sm:hidden">Quote</span> <ArrowUpRight className="h-4 w-4" />
+          {basket.length > 0 && <span data-testid="nav-quote-count" className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[11px] font-bold text-[#c2410c] ring-2 ring-[#061334]">{basket.length}</span>}
         </Link>
       </nav>
       <div data-testid="mobile-nav-links" className="lg:hidden border-t border-white/5">

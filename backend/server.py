@@ -25,7 +25,8 @@ from pymongo import ASCENDING, DESCENDING, IndexModel, ReturnDocument
 from pydantic import BaseModel, Field, EmailStr
 
 from storage import init_storage, put_object, get_object, APP_NAME
-from email_service import send_email, inquiry_email_html
+from email_service import send_email, inquiry_email_html, customer_confirmation_html
+from whatsapp_service import send_whatsapp_alert
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
@@ -226,7 +227,15 @@ class BrandIn(BaseModel):
     logo: str = ""
 
 
+class InquiryItem(BaseModel):
+    product: str = Field(default="", max_length=200)
+    product_slug: str = Field(default="", max_length=200)
+    brand_model: str = Field(default="", max_length=200)
+    quantity: str = Field(default="", max_length=50)
+
+
 class InquiryIn(BaseModel):
+    items: List[InquiryItem] = Field(default_factory=list, max_length=30)
     name: str = Field(min_length=2, max_length=120)
     company: str = Field(default="", max_length=160)
     phone: str = Field(min_length=6, max_length=20)
@@ -549,12 +558,30 @@ async def notify_owner(inq: dict):
                          html=inquiry_email_html(inq))
     except Exception as e:
         logger.error(f"Inquiry email failed: {e}")
+    try:
+        await send_email(to=inq["email"], subject=f"We received your quotation request {inq['ref']} - NTC Jaipur",
+                         html=customer_confirmation_html(inq))
+    except Exception as e:
+        logger.error(f"Customer confirmation email failed: {e}")
+    await send_whatsapp_alert(inq)
 
 
 @api.post("/inquiries")
 async def create_inquiry(body: InquiryIn, bg: BackgroundTasks):
     counter = await db.counters.find_one_and_update({"_id": "inquiry_ref"}, {"$inc": {"seq": 1}}, upsert=True, return_document=ReturnDocument.AFTER)
     doc = body.model_dump()
+    doc["items"] = [i for i in doc["items"] if i["product"].strip() or i["product_slug"]]
+    for it in doc["items"]:
+        if it["product_slug"] and not it["product"]:
+            p = await db.products.find_one({"slug": it["product_slug"]}, {"_id": 0, "name": 1})
+            it["product"] = p["name"] if p else ""
+    if doc["items"]:
+        first = doc["items"][0]
+        more = len(doc["items"]) - 1
+        doc["product"] = first["product"] + (f" (+{more} more)" if more else "")
+        doc["product_slug"] = doc["product_slug"] or first["product_slug"]
+        doc["brand_model"] = doc["brand_model"] or first["brand_model"]
+        doc["quantity"] = doc["quantity"] or first["quantity"]
     doc.update({"id": str(uuid.uuid4()), "ref": f"NTC-{datetime.now(timezone.utc):%y%m}-{counter['seq']:04d}",
                 "status": "new", "notes": "", "created_at": now_iso(), "updated_at": now_iso()})
     if body.product_slug:

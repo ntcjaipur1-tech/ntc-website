@@ -20,8 +20,22 @@ export function SiteProvider({ children }) {
   const inCompare = (slug) => compare.some((x) => x.slug === slug);
   const clearCompare = () => setCompare([]);
 
+  const [basket, setBasket] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("ntc_quote") || "[]"); } catch { return []; }
+  });
+  useEffect(() => { localStorage.setItem("ntc_quote", JSON.stringify(basket)); }, [basket]);
+  const addToBasket = (p, quantity = "1") => {
+    if (basket.some((x) => x.slug === p.slug)) { toast.info("Already in your quote list"); return; }
+    if (basket.length >= 30) { toast.error("Your quote list can hold up to 30 products"); return; }
+    setBasket((l) => [...l, { slug: p.slug, name: p.name, brand_model: [p.brand_name, p.model].filter(Boolean).join(" / "), image: p.images?.[0] || "", quantity }]);
+    toast.success("Added to your quote list");
+  };
+  const removeFromBasket = (slug) => setBasket((l) => l.filter((x) => x.slug !== slug));
+  const inBasket = (slug) => basket.some((x) => x.slug === slug);
+  const clearBasket = () => setBasket([]);
+
   return (
-    <SiteCtx.Provider value={{ compare, toggleCompare, inCompare, clearCompare, waText, setWaText }}>
+    <SiteCtx.Provider value={{ compare, toggleCompare, inCompare, clearCompare, waText, setWaText, basket, addToBasket, removeFromBasket, inBasket, clearBasket }}>
       {children}
     </SiteCtx.Provider>
   );

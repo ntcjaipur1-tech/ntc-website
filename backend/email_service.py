@@ -105,6 +105,37 @@ async def send_email(*, to: str, subject: str, html: str):
     return resp.json().get("id")
 
 
+def _items_table(inq: dict) -> str:
+    items = inq.get("items") or []
+    if not items:
+        return ""
+    th = 'style="padding:8px 12px;background:#f1f5f9;color:#475569;font-size:12px;text-align:left"'
+    td = 'style="padding:8px 12px;color:#0f172a;font-size:14px;border-bottom:1px solid #e2e8f0"'
+    rows = "".join(f'<tr><td {td}>{n}</td><td {td}>{escape(i.get("product") or "-")}</td><td {td}>{escape(i.get("brand_model") or "-")}</td><td {td}>{escape(i.get("quantity") or "-")}</td></tr>'
+                   for n, i in enumerate(items, 1))
+    return (f'<h3 style="color:#0f172a;font-size:15px;margin:22px 0 8px">Products requested ({len(items)})</h3>'
+            f'<table role="presentation" width="100%" style="border-collapse:collapse"><tr><th {th}>#</th><th {th}>Product</th><th {th}>Brand / Model</th><th {th}>Qty</th></tr>{rows}</table>')
+
+
+def customer_confirmation_html(inq: dict) -> str:
+    owner = os.environ["OWNER_EMAIL"]
+    phone = os.environ.get("NTC_PHONE_DISPLAY", "")
+    single = "" if inq.get("items") else (
+        f'<p style="color:#334155;font-size:14px;margin:0 0 6px"><b>Product:</b> {escape(inq.get("product") or "-")}'
+        f'{" &middot; <b>Qty:</b> " + escape(inq["quantity"]) if inq.get("quantity") else ""}</p>')
+    req = f'<p style="color:#334155;font-size:14px;margin:12px 0 0"><b>Your requirements:</b> {escape(inq["technical_requirements"])}</p>' if inq.get("technical_requirements") else ""
+    msg = f'<p style="color:#334155;font-size:14px;margin:8px 0 0"><b>Your message:</b> {escape(inq["message"])}</p>' if inq.get("message") else ""
+    return (f'<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif">'
+            f'<h2 style="color:#0b2a66;margin:0 0 6px">Thank you, {escape(inq.get("name", ""))}!</h2>'
+            f'<p style="color:#334155;font-size:14px;margin:0 0 16px">We have received your quotation request. Our team will get back to you with pricing and availability, usually within one business day.</p>'
+            f'<p style="margin:0 0 16px"><span style="display:inline-block;background:#fff3e8;color:#c2410c;border:1px solid #fdba74;border-radius:6px;padding:8px 14px;font-size:15px;font-weight:bold">Reference: {escape(inq.get("ref", ""))}</span></p>'
+            f'{single}{_items_table(inq)}{req}{msg}'
+            f'<p style="color:#334155;font-size:14px;margin:22px 0 0">Need to add something? Reply to this email or contact us at '
+            f'<a href="mailto:{escape(owner)}" style="color:#0b4aa0">{escape(owner)}</a>{" or call " + escape(phone) if phone else ""}, quoting your reference number.</p>'
+            f'<p style="font-size:12px;color:#94a3b8;margin-top:24px">{escape(os.environ["EMAIL_FROM_NAME"])}, Vishwakarma Industrial Area, Jaipur, Rajasthan 302013</p>'
+            f'</td></tr></table>')
+
+
 def inquiry_email_html(inq: dict) -> str:
     rows = [("Customer", inq.get("name")), ("Company", inq.get("company")), ("Phone", inq.get("phone")),
             ("Email", inq.get("email")), ("Location", inq.get("location")), ("Product", inq.get("product")),
@@ -120,6 +151,6 @@ def inquiry_email_html(inq: dict) -> str:
     return (f'<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif">'
             f'<h2 style="color:#0b4aa0;margin:0 0 6px">New quotation request</h2>'
             f'<p style="color:#475569;margin:0 0 16px">Reference {escape(inq.get("ref", ""))}</p>'
-            f'<table role="presentation" width="100%" style="border-collapse:collapse">{trs}</table>{link}'
+            f'<table role="presentation" width="100%" style="border-collapse:collapse">{trs}</table>{_items_table(inq)}{link}'
             f'<p style="font-size:12px;color:#94a3b8;margin-top:24px">Sent by {escape(os.environ["EMAIL_FROM_NAME"])} website.</p>'
             f'</td></tr></table>')
