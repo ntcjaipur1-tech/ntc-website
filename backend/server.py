@@ -558,8 +558,10 @@ async def create_inquiry(body: InquiryIn, bg: BackgroundTasks):
     doc.update({"id": str(uuid.uuid4()), "ref": f"NTC-{datetime.now(timezone.utc):%y%m}-{counter['seq']:04d}",
                 "status": "new", "notes": "", "created_at": now_iso(), "updated_at": now_iso()})
     if body.product_slug:
-        p = await db.products.find_one({"slug": body.product_slug}, {"_id": 0, "category": 1})
+        p = await db.products.find_one({"slug": body.product_slug}, {"_id": 0, "category": 1, "name": 1})
         doc["category"] = p["category"] if p else ""
+        if p and not doc.get("product"):
+            doc["product"] = p["name"]
     await db.inquiries.insert_one(doc)
     doc.pop("_id", None)
     bg.add_task(notify_owner, doc)

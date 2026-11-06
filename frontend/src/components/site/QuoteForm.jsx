@@ -36,9 +36,9 @@ export const QuoteForm = ({ product, compact = false, source = "quote_form", tes
   if (done) {
     const text = `Hello NTC, I just submitted quotation request ${done.ref} for ${f.product || "your products"}${f.quantity ? ` (Qty: ${f.quantity})` : ""}. Name: ${f.name}, ${f.company}.`;
     return (
-      <div data-testid={`${testPrefix}-success`} className="rounded-2xl border border-emerald-400/30 bg-emerald-400/5 p-6">
+      <div ref={(el) => el && el.getBoundingClientRect().top < 80 && el.scrollIntoView({ behavior: "smooth", block: "center" })} data-testid={`${testPrefix}-success`} className="rounded-2xl border border-emerald-400/30 bg-emerald-400/5 p-6">
         <CheckCircle2 className="h-8 w-8 text-emerald-400" />
-        <h3 className="mt-3 text-lg font-semibold text-white">Thank you, {f.name.split(" ")[0]}!</h3>
+        <h3 className="mt-3 text-lg font-semibold text-white">Thank you, {f.name.trim()}!</h3>
         <p className="mt-1 text-sm text-slate-300">Your request <span data-testid={`${testPrefix}-ref`} className="font-mono text-[color:var(--ntc-sky)]">{done.ref}</span> has been saved. The NTC team will get back to you with a quotation.</p>
         <div className="mt-5 flex flex-wrap gap-3">
           <a href={waLink(text)} target="_blank" rel="noreferrer" data-testid={`${testPrefix}-success-whatsapp`} className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1fbe5b] transition-colors"><WhatsAppIcon className="h-4 w-4" />Follow up on WhatsApp</a>

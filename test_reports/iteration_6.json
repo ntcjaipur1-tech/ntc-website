@@ -1,0 +1,33 @@
+{
+  "summary": "Tested the enquiry forms and the owner email alert. The email-sending path works end to end. I made 3 real submissions, all through the UI: /quote gave NTC-2611-0035, the product page 'Request Quote' dialog gave NTC-2611-0037 and /contact gave NTC-2611-0038. Each returned the ref (format NTC-YYMM-####), showed the success card and a toast, and was followed within about 0.3s by 'POST https://integrations.emergentagent.com/api/v1/email/send \"HTTP/1.1 202 Accepted\"' in backend.err.log. There were no 'Email send failed', 'Inquiry email failed' or 'Email paused' lines. The email HTML (inquiry_email_html) includes ref, name (HTML-escaped), phone, email, product, quantity, message, company and location, plus an https admin link, and passes _assert_safe_email. Validation works: native required and type=email checks block empty or bad submits in the UI with no request sent, and the backend returns 422 for a missing name, phone or email, a bad email, a 1-character name or a 3-digit phone. Product-page prefill works: 'APFC 112 Automatic Power Factor Controller' with brand/model 'Multispan / APFC 112', and in the DB the record has category apfc-controllers and source product_page. The home hero 'Request Quote' button links to /quote?product=<slug> and fills in the product and brand/model (not submitted). /admin/inquiries listed all test records with the correct product, quantity and status 'New'. Cleanup: I deleted 0035, 0037 and 0038 via DELETE /api/admin/inquiries/{id}. NTC-2611-0034 (the main agent's test) and NTC-2611-0036 (a real customer, 'bhavesh mittal', submitted while I was testing) were kept.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/inquiries", "issue": "When product_slug is given but product is empty (as with the main agent's curl NTC-2611-0034), the product name is not filled in from the slug. The admin list and the email then show '-' for Product, even though the category is set. Look up p['name'] and use it when body.product is empty."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "QuoteForm success on /contact", "issue": "After submitting, the form is replaced by the shorter success card but the scroll position stays where it was. Most of the success card (the 'Thank you' heading and the ref) ends up above the viewport, so only the WhatsApp and New request buttons are visible. Scroll the success card into view after submit.", "selector": "[data-testid=contact-quote-success]", "priority": "LOW"},
+      {"component": "QuoteForm success heading", "issue": "The greeting uses name.split(' ')[0], so a name like 'TEST - Quote Page' shows 'Thank you, TEST!'. This is cosmetic and only matters for unusual names.", "selector": "[data-testid=quote-success]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_inquiry_email.py", "/app/test_reports/pytest/inquiry_email_results.xml"],
+  "action_items": [
+    "Optional: fill in the product name from product_slug in POST /api/inquiries when product is empty",
+    "Optional: scroll the QuoteForm success card into view after submit (contact page)"
+  ],
+  "critical_code_review_comments": [
+    "notify_owner runs as a BackgroundTask and only logs failures. A 429, 5xx or 'paused' result is never shown to the admin. Consider storing email_status or email_id on the inquiry so missed alerts can be seen in /admin/inquiries.",
+    "POST /api/inquiries has no rate limiting or captcha. Since every submit sends a real email, which is rate-limited upstream (429 seen earlier), spam could use up the email quota. Add a per-IP throttle or a honeypot field.",
+    "send_email returns None on failure without retrying. A single retry with backoff on 429 or 5xx would improve delivery."
+  ],
+  "updated_files": ["/app/backend/tests/test_inquiry_email.py"],
+  "success_rate": {"backend": "100% (11/11 pytest, plus 3/3 live email sends returned 202)", "frontend": "100% of the requested flows"},
+  "seed_data_creation": "Created 3 test inquiries (NTC-2611-0035, 0037, 0038), all deleted afterwards. 3 real alert emails were sent to ntcjaipur1@gmail.com. No other data was changed.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "test_inquiry_email.py sends no emails; it only runs validation (422) checks and HTML unit tests. Run it with: cd /app/backend && REACT_APP_BACKEND_URL=<url> pytest tests/test_inquiry_email.py. On the product page the quote opens a dialog (product-request-quote-button, then product-quote-* testids); it does not navigate to /quote. Testid prefixes: quote-*, product-quote-*, contact-quote-*, home-quote-*, chat-quote-*. NTC-2611-0036 is a real customer enquiry, so do not delete it. Keep real submissions to a minimum because of the email rate limits."
+}
