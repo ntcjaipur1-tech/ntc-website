@@ -1,0 +1,18 @@
+{
+  "summary": "Retested the 3 minor fixes from iteration_6. All pass. I made 2 real submissions in total. (1) Backend slug fallback: POST /api/inquiries with name 'TEST - Slug Retest', product_slug 'apfc-112-automatic-power-factor-controller' and product '' created NTC-2611-0039. Looking it up with GET /api/admin/inquiries?q=<ref> showed product 'APFC 112 Automatic Power Factor Controller' and category 'apfc-controllers'. The record was deleted afterwards. (2) /contact at 1920x800: one real UI submission (NTC-2611-0040), made after scrolling down to the submit button (scrollY 660). The success heading 'Thank you, TEST - Contact Retest!' (top 355px) and the ref (top 388px) are both fully in the viewport. (3) 390x844: I mocked POST /api/inquiries to return NTC-TEST-0000 and submitted from scrollY 1865. The heading (top 327px) and ref (top 388px) are both fully visible, and the full trimmed name shows. Email: both real submissions were followed by 'email/send HTTP/1.1 202 Accepted' in backend.err.log, with no 'Email send failed', 'Inquiry email failed' or 'paused' lines. Cleanup: 0039 and 0040 were deleted with DELETE /api/admin/inquiries/{id} (200), and a follow-up GET returned nothing. NTC-2611-0034 and all non-TEST inquiries were left alone.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_inquiry_slug_retest.py", "/app/test_reports/pytest/slug_retest.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "QuoteForm success: scrollIntoView is called from a callback ref that runs on every render, and only when the card's top is above 80px. The tests show it works. A useEffect on done would be cleaner, and the check does not cover the card being below the viewport (unlikely in practice).",
+    "create_inquiry: a product value made only of spaces counts as non-empty, so the slug fallback is skipped. Consider calling .strip() first.",
+    "Carried over from iteration_6: there is no rate limit or honeypot on POST /api/inquiries, and each submission sends a real email."
+  ],
+  "updated_files": ["/app/backend/tests/test_inquiry_slug_retest.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Created NTC-2611-0039 and NTC-2611-0040, both deleted. 2 real alert emails were sent to the owner inbox.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "test_inquiry_slug_retest.py sends 1 real email per run, then deletes its own record. pytest.ini uses xdist, so print output is hidden. For mobile UI checks, mock POST /api/inquiries with page.route to avoid sending emails."
+}
