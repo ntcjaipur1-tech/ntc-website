@@ -136,6 +136,29 @@ def customer_confirmation_html(inq: dict) -> str:
             f'</td></tr></table>')
 
 
+def daily_summary_html(day_label: str, inqs: list, site_url: str) -> str:
+    td = 'style="padding:9px 12px;color:#0f172a;font-size:14px;border-bottom:1px solid #e2e8f0;vertical-align:top"'
+    th = 'style="padding:8px 12px;background:#f1f5f9;color:#475569;font-size:12px;text-align:left"'
+    admin = f'<p style="margin:20px 0 0"><a href="{escape(site_url)}/admin/inquiries" style="background:#f5821f;color:#ffffff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:bold;font-size:14px">Open enquiries in admin</a></p>' if site_url else ""
+    if not inqs:
+        body = '<p style="color:#334155;font-size:15px;margin:0">No new enquiries were received on the website today.</p>'
+    else:
+        rows = "".join(
+            f'<tr><td {td}><b>{escape(i.get("ref", ""))}</b><br><span style="color:#64748b;font-size:12px">{escape(i.get("time", ""))}</span></td>'
+            f'<td {td}>{escape(i.get("name", ""))}{"<br><span style=color:#64748b;font-size:12px>" + escape(i["company"]) + "</span>" if i.get("company") else ""}</td>'
+            f'<td {td}>{escape(i.get("phone", ""))}<br><span style="color:#64748b;font-size:12px">{escape(i.get("email", ""))}</span></td>'
+            f'<td {td}>{escape(i.get("product") or "General enquiry")}{" &middot; Qty " + escape(i["quantity"]) if i.get("quantity") and len(i.get("items") or []) <= 1 else ""}</td></tr>'
+            for i in inqs)
+        products = sum(max(len(i.get("items") or []), 1) for i in inqs)
+        body = (f'<p style="color:#334155;font-size:15px;margin:0 0 14px"><b>{len(inqs)}</b> new enquir{"y" if len(inqs) == 1 else "ies"} today, covering <b>{products}</b> product line{"" if products == 1 else "s"}.</p>'
+                f'<table role="presentation" width="100%" style="border-collapse:collapse"><tr><th {th}>Ref / time</th><th {th}>Customer</th><th {th}>Contact</th><th {th}>Products</th></tr>{rows}</table>')
+    return (f'<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif">'
+            f'<h2 style="color:#0b2a66;margin:0 0 4px">Daily enquiry summary</h2>'
+            f'<p style="color:#64748b;font-size:13px;margin:0 0 18px">{escape(day_label)}</p>{body}{admin}'
+            f'<p style="font-size:12px;color:#94a3b8;margin-top:24px">Sent automatically every day at 9:00 PM by your {escape(os.environ["EMAIL_FROM_NAME"])} website.</p>'
+            f'</td></tr></table>')
+
+
 def inquiry_email_html(inq: dict) -> str:
     rows = [("Customer", inq.get("name")), ("Company", inq.get("company")), ("Phone", inq.get("phone")),
             ("Email", inq.get("email")), ("Location", inq.get("location")), ("Product", inq.get("product")),

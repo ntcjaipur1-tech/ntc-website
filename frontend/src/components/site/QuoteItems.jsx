@@ -1,10 +1,15 @@
 import { Link } from "react-router-dom";
 import { Plus, Trash2, Package } from "lucide-react";
-import { fileUrl } from "@/lib/api";
+import { fileUrl, waLink } from "@/lib/api";
+import { WhatsAppIcon } from "./Bits";
+
+export const waListText = (rows) =>
+  `Hello NTC, I would like a quotation for these products:\n${rows.map((r, i) => `${i + 1}. ${r.product}${r.brand_model ? ` (${r.brand_model})` : ""} - Qty: ${r.quantity || "-"}`).join("\n")}\n\nPlease share price and availability.`;
 
 export const emptyItem = () => ({ key: Math.random().toString(36).slice(2), product: "", product_slug: "", brand_model: "", quantity: "", image: "" });
 
 export const ItemsEditor = ({ items, setItems, onRemove, testPrefix, compact }) => {
+  const listed = items.filter((i) => i.product.trim());
   const upd = (i, k) => (e) => setItems(items.map((it, j) => (j === i ? { ...it, [k]: e.target.value } : it)));
   const remove = (i) => { onRemove?.(items[i]); const next = items.filter((_, j) => j !== i); setItems(next.length ? next : [emptyItem()]); };
   return (
@@ -29,9 +34,16 @@ export const ItemsEditor = ({ items, setItems, onRemove, testPrefix, compact }) 
         ))}
       </div>
       {items.length < 30 && (
-        <button type="button" onClick={() => setItems([...items, emptyItem()])} data-testid={`${testPrefix}-add-item`} className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-dashed border-white/20 px-4 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-[#f5821f] hover:text-white">
-          <Plus className="h-3.5 w-3.5" />Add another product
-        </button>
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setItems([...items, emptyItem()])} data-testid={`${testPrefix}-add-item`} className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-white/20 px-4 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-[#f5821f] hover:text-white">
+            <Plus className="h-3.5 w-3.5" />Add another product
+          </button>
+          {listed.length > 0 && (
+            <a href={waLink(waListText(listed))} target="_blank" rel="noreferrer" data-testid={`${testPrefix}-share-whatsapp`} className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-4 py-2 text-xs font-semibold text-white transition-[transform,background-color] hover:-translate-y-0.5 hover:bg-[#1ebe5a]">
+              <WhatsAppIcon className="h-3.5 w-3.5" />Send list on WhatsApp
+            </a>
+          )}
+        </div>
       )}
     </div>
   );

@@ -99,12 +99,12 @@ async def main():
                 if val:
                     specs.append({"key": k, "value": val})
             await db.products.insert_one({
-                "id": str(uuid.uuid4()), "slug": slugify(f"sick {fam} {v} inductive proximity sensor"), "name": f"SICK {fam} {v} Inductive Proximity Sensor",
+                "id": str(uuid.uuid4()), "slug": slugify(f"sick {fam} {v} inductive proximity sensor"), "name": f"{fam} {v} Inductive Proximity Sensor",
                 "model": model, "brand": BRAND[0], "brand_name": BRAND[1], "category": CAT, "category_name": cat_name, "product_type": PTYPE,
                 "short_description": f"SICK {fam}: {desc.lower()[0] + desc[1:]}. {size_key} {v}, sensing range {sn} (family).",
                 "overview": f"{desc}. Housing: {housing}.", "specs": specs, "features": feats, "applications": [], "faqs": [],
                 "images": [image], "model_3d": "", "viewer_shape": "auto", "datasheet": "", "downloads": [], "featured": False, "in_stock": True,
-                "showcase": False, "showcase_order": 99, "series": f"sick-{fam.lower()}", "series_name": f"SICK {fam} Inductive Sensors",
+                "showcase": False, "showcase_order": 99, "series": f"sick-{fam.lower()}", "series_name": f"SICK {fam} Inductive Proximity Sensor",
                 "source": "SICK inductive proximity sensors catalogue (8019335)", "created_at": now(), "updated_at": now()})
             added += 1
     print("added", added)

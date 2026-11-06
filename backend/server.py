@@ -22,10 +22,11 @@ from fastapi.responses import StreamingResponse
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo import ASCENDING, DESCENDING, IndexModel, ReturnDocument
+from pymongo.errors import DuplicateKeyError
 from pydantic import BaseModel, Field, EmailStr
 
 from storage import init_storage, put_object, get_object, APP_NAME
-from email_service import send_email, inquiry_email_html, customer_confirmation_html
+from email_service import send_email, inquiry_email_html, customer_confirmation_html, daily_summary_html
 from whatsapp_service import send_whatsapp_alert
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
@@ -921,6 +922,50 @@ async def chat(body: ChatIn, request: Request):
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+async def send_daily_summary(run_id: str):
+    now_ist = datetime.now(IST)
+    start = now_ist.replace(hour=0, minute=0, second=0, microsecond=0)
+    lo, hi = start.astimezone(timezone.utc).isoformat(), (start + timedelta(days=1)).astimezone(timezone.utc).isoformat()
+    inqs = await db.inquiries.find({"created_at": {"$gte": lo, "$lt": hi}}, {"_id": 0}).sort("created_at", 1).to_list(500)
+    for i in inqs:
+        i["time"] = datetime.fromisoformat(i["created_at"]).astimezone(IST).strftime("%I:%M %p")
+    label = now_ist.strftime("%A, %d %B %Y")
+    try:
+        await send_email(to=os.environ["OWNER_EMAIL"], subject=f"NTC daily enquiry summary - {len(inqs)} new - {now_ist.strftime('%d %b %Y')}",
+                         html=daily_summary_html(label, inqs, os.environ.get("SITE_URL", "")))
+        await db.cron_runs.update_one({"_id": run_id}, {"$set": {"status": "sent", "count": len(inqs), "finished_at": now_iso()}})
+    except Exception as e:
+        logger.error(f"Daily summary email failed: {e}")
+        await db.cron_runs.update_one({"_id": run_id}, {"$set": {"status": "failed", "finished_at": now_iso()}})
+
+
+@api.post("/cron/daily-summary", status_code=202)
+async def cron_daily_summary(request: Request, bg: BackgroundTasks):
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    auth = request.headers.get("authorization", "")
+    token = auth[7:] if auth.lower().startswith("bearer ") else ""
+    if not token or not secrets.compare_digest(token, os.environ["WEBHOOK_CRON_SECRET"]):
+        raise HTTPException(401, "Unauthorized")
+    try:
+        env = await request.json()
+    except Exception:
+        raise HTTPException(400, "Invalid body")
+    if not isinstance(env, dict):
+        raise HTTPException(400, "Invalid body")
+    run_id = request.headers.get("x-webhook-id") or env.get("run_id") or ""
+    if not run_id:
+        raise HTTPException(400, "Missing run id")
+    try:
+        await db.cron_runs.insert_one({"_id": run_id, "job": "daily-summary", "status": "queued", "created_at": now_iso()})
+    except DuplicateKeyError:
+        return {"ok": True, "duplicate": True}
+    bg.add_task(send_daily_summary, run_id)
+    return {"ok": True}
 
 
 app.include_router(api)
