@@ -1,0 +1,24 @@
+{
+  "summary": "Retested all iteration_9 fixes. All pass. Backend: 12/12 pytest checks pass (tests/test_feedback_iter10.py). Bad dates return 400 with a detail message on both /admin/feedback and /admin/feedback-export ('not-a-date', '2026-13-45', '2026-02-30'). Valid YYYY-MM-DD dates still filter the list and the CSV. Stats follow the filters (rating=5 gives stats.n=3 and overall=5; an empty filter gives n=0). DELETE feedback unsets feedback_at: feedback-link then shows submitted:false, feedback-request no longer returns 'already given' (it now fails only on the origin check), and the customer can submit again. DELETE inquiry also deletes its approved feedback (gone from /testimonials and /admin/feedback, and the token returns 404). The cron skip regex is now case-insensitive (checked in code). Frontend: at 1920px the 3 aspect cards show the rating word under the stars with no overlap (label right edge 736 vs next card's stars at 884; every label stays inside its card). Homepage testimonials: the gap between the cards and the controls is now 32px; mobile at 390px has no overflow. Admin date filters use a shadcn Popover+Calendar with no native date inputs: picking a day filters the list (from=today gives 4 rows; to=yesterday gives the empty state and stats of 0), future days are disabled, and the X clears the value without opening the popover. Regression: the /quote form success card shows the feedback invite and link (NTC-2611-0047, the only real email sent). Unpublish and approve still toggle the homepage card and the review count.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Admin Customer Feedback date filter", "issues": ["The popover stays open after a day is picked; the user must press Esc or click outside. Consider closing it on select (controlled open state).", "To date can be set earlier than From date with no hint. Consider disabling days before date_from in the To calendar."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_feedback_iter10.py", "/app/backend/tests/fb_seed.py", "/app/backend/tests/conftest_fb.py", "/app/test_reports/pytest/feedback_iter10.xml"],
+  "action_items": ["Optional polish: close the date Popover on select, and disable To-days earlier than From"],
+  "critical_code_review_comments": [
+    "The admin stat card shows 4.25 while the homepage average shows 4.3 for the same data. This is only rounding, not a bug.",
+    "Date filters still compare against UTC ISO strings, so IST early-morning submissions fall on the previous day (carried over from iteration_9, low impact)."
+  ],
+  "updated_files": ["/app/backend/tests/test_feedback_iter10.py"],
+  "success_rate": {"backend": "100% (12/12)", "frontend": "100%"},
+  "test_credentials": "admin@ntcjaipur.com / NTC@Admin2026",
+  "seed_data_creation": "TEST-FB-0..4 and TEST-FB-UI were inserted directly into Mongo. NTC-2611-0047 was created via the /quote UI (1 real email). All of them and their feedback were deleted. Final state: 0 feedback, testimonials [], inquiries 0023/0024/0025/0034/0036 untouched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run: cd /app/backend/tests && python fb_seed.py seed && cd .. && python -m pytest tests/test_feedback_iter10.py -n 0 (deletes TEST-FB-4 inquiry itself); then python tests/fb_seed.py cleanup. Container date is 2026-11-07. Admin login wait: wait_for_url(lambda u: 'login' not in u)."
+}

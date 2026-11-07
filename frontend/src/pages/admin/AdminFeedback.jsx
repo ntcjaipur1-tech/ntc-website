@@ -14,8 +14,11 @@ const fmt = (d) => new Date(d).toLocaleString("en-IN", { dateStyle: "medium", ti
 const EMPTY = { status: "", rating: "", product: "", date_from: "", date_to: "" };
 const iso = (d) => format(d, "yyyy-MM-dd");
 
-const DateFilter = ({ value, onChange, label, testid }) => (
-  <Popover>
+const DateFilter = ({ value, onChange, label, testid, min }) => {
+  const [open, setOpen] = useState(false);
+  const minD = min ? new Date(`${min}T00:00`) : null;
+  return (
+  <Popover open={open} onOpenChange={setOpen}>
     <PopoverTrigger asChild>
       <button type="button" data-testid={testid} className="input-dark flex items-center justify-between text-left">
         <span className={value ? "text-white" : "text-slate-500"}>{value ? format(new Date(`${value}T00:00`), "dd MMM yyyy") : label}</span>
@@ -23,10 +26,11 @@ const DateFilter = ({ value, onChange, label, testid }) => (
       </button>
     </PopoverTrigger>
     <PopoverContent className="w-auto p-0" align="start">
-      <Calendar mode="single" selected={value ? new Date(`${value}T00:00`) : undefined} onSelect={(d) => onChange(d ? iso(d) : "")} disabled={{ after: new Date() }} initialFocus />
+      <Calendar mode="single" selected={value ? new Date(`${value}T00:00`) : undefined} onSelect={(d) => { onChange(d ? iso(d) : ""); setOpen(false); }} disabled={minD ? [{ after: new Date() }, { before: minD }] : { after: new Date() }} initialFocus />
     </PopoverContent>
   </Popover>
-);
+  );
+};
 
 const StatCard = ({ label, value, testid, stars }) => (
   <div data-testid={testid} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
@@ -116,7 +120,7 @@ export default function AdminFeedback() {
         <select data-testid="feedback-filter-rating" value={flt.rating} onChange={set("rating")} className="input-dark"><option value="">All ratings</option>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} star{n > 1 ? "s" : ""}</option>)}</select>
         <input data-testid="feedback-filter-product" value={flt.product} onChange={set("product")} placeholder="Product" className="input-dark lg:col-span-2" />
         <DateFilter testid="feedback-filter-from" label="From date" value={flt.date_from} onChange={(v) => setFlt({ ...flt, date_from: v })} />
-        <DateFilter testid="feedback-filter-to" label="To date" value={flt.date_to} onChange={(v) => setFlt({ ...flt, date_to: v })} />
+        <DateFilter testid="feedback-filter-to" label="To date" min={flt.date_from} value={flt.date_to} onChange={(v) => setFlt({ ...flt, date_to: v })} />
       </div>
       {Object.keys(params).length > 0 && <button onClick={() => setFlt(EMPTY)} data-testid="feedback-filter-clear" className="mt-3 text-xs text-[color:var(--ntc-sky)] hover:underline">Clear filters</button>}
       <div className="mt-6 space-y-4">
