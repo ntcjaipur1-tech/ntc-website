@@ -27,7 +27,13 @@ export function AuthProvider({ children }) {
     setUser(false);
   }, []);
 
-  return <AuthCtx.Provider value={{ user, login, logout, ensure }}>{children}</AuthCtx.Provider>;
+  const adopt = useCallback((data) => {
+    localStorage.setItem("ntc_token", data.access_token);
+    checked.current = true;
+    setUser(data);
+  }, []);
+
+  return <AuthCtx.Provider value={{ user, login, logout, ensure, adopt }}>{children}</AuthCtx.Provider>;
 }
 
 export const useAuth = () => useContext(AuthCtx);

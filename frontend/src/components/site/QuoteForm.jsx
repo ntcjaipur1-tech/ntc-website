@@ -4,6 +4,7 @@ import { CheckCircle2, Loader2, Send, Star } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiError, waLink } from "@/lib/api";
 import { useSite } from "@/lib/site";
+import { useCustomer } from "@/lib/customer";
 import { WhatsAppIcon } from "./Bits";
 import { ItemsEditor, emptyItem } from "./QuoteItems";
 
@@ -18,7 +19,8 @@ const Field = ({ label, children, className = "" }) => (
 
 export const QuoteForm = ({ product, compact = false, source = "quote_form", testPrefix = "quote", onDone }) => {
   const { basket, removeFromBasket, clearBasket } = useSite();
-  const [f, setF] = useState({ ...EMPTY });
+  const { customer } = useCustomer();
+  const [f, setF] = useState({ ...EMPTY, name: customer?.name || "", email: customer?.email || "" });
   const initItems = () => {
     const rows = basket.map((b) => ({ ...emptyItem(), product: b.name, product_slug: b.slug, brand_model: b.brand_model, quantity: b.quantity || "1", image: b.image, fromBasket: true }));
     if (product && !rows.some((r) => r.product_slug === product.slug)) rows.unshift({ ...emptyItem(), product: product.name, product_slug: product.slug, brand_model: [product.brand_name, product.model].filter(Boolean).join(" / "), quantity: "1", image: product.images?.[0] || "" });

@@ -6,6 +6,7 @@ import { VIEWER_SHAPES } from "@/lib/content";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { FileUpload } from "./FileUpload";
+import { AiCopyButton } from "@/components/site/AiTools";
 
 const EMPTY = { name: "", model: "", brand: "", category: "", short_description: "", overview: "", specs: [], features: [], applications: [], faqs: [], images: [], model_3d: "", viewer_shape: "auto", datasheet: "", downloads: [], featured: false, in_stock: true, showcase: false, showcase_order: 99 };
 
@@ -60,6 +61,7 @@ export const ProductEditor = ({ open, onOpenChange, product, cats, brands, onSav
             <L label="Category *"><select data-testid="editor-category-select" className="input-dark" value={f.category} onChange={(e) => set("category", e.target.value)}><option value="">Select…</option>{cats.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}</select></L>
             <L label="Brand"><select data-testid="editor-brand-select" className="input-dark" value={f.brand} onChange={(e) => set("brand", e.target.value)}><option value="">—</option>{brands.map((b) => <option key={b.slug} value={b.slug}>{b.name}</option>)}</select></L>
             <L label="Short description" className="sm:col-span-2"><input data-testid="editor-short-input" className="input-dark" value={f.short_description} onChange={(e) => set("short_description", e.target.value)} /></L>
+            <AiCopyButton f={f} onApply={(d) => { setF((x) => ({ ...x, short_description: d.short_description || x.short_description, overview: d.overview || x.overview, faqs: d.faqs?.length ? d.faqs : x.faqs })); setLines((l) => ({ features: d.features?.length ? d.features.join("\n") : l.features, applications: d.applications?.length ? d.applications.join("\n") : l.applications })); }} />
             <L label="Overview" className="sm:col-span-2"><textarea rows={4} data-testid="editor-overview-input" className="input-dark" value={f.overview} onChange={(e) => set("overview", e.target.value)} /></L>
             <div className="flex flex-wrap items-center gap-6 sm:col-span-2">
               <label className="flex items-center gap-2 text-sm text-slate-300"><Switch data-testid="editor-featured-switch" checked={f.featured} onCheckedChange={(v) => set("featured", v)} />Featured on homepage</label>

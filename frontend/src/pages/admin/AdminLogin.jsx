@@ -4,6 +4,8 @@ import { Loader2, Lock } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { formatApiError } from "@/lib/api";
 import { Logo } from "@/components/site/Logo";
+import { GoogleButton } from "@/components/site/GoogleButton";
+import { googleSignIn } from "@/lib/customer";
 
 export default function AdminLogin() {
   const { user, login, ensure } = useAuth();
@@ -37,6 +39,9 @@ export default function AdminLogin() {
           <input data-testid="login-password-input" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="input-dark" /></label>
         {err && <p data-testid="login-error" className="mt-4 text-sm text-red-400">{err}</p>}
         <button data-testid="login-submit-button" disabled={busy} className="btn-primary mt-8 w-full">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}Sign in</button>
+        <div className="my-6 flex items-center gap-3 text-xs text-slate-500"><span className="h-px flex-1 bg-white/10" />or<span className="h-px flex-1 bg-white/10" /></div>
+        <GoogleButton testid="admin-google-signin" label="Sign in with Google" onClick={() => googleSignIn("/admin")} />
+        <p className="mt-3 text-center text-xs text-slate-500">Google sign-in works only for the NTC company account.</p>
       </form>
     </div>
   );

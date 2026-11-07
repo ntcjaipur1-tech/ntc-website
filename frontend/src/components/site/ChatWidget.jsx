@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Bot, Send, X, Sparkles, Loader2 } from "lucide-react";
 import { API } from "@/lib/api";
 import { QuoteForm } from "./QuoteForm";
+import { ModelPicker } from "./AiTools";
 
 const SUGGESTIONS = ["Which VFD suits a 7.5 kW motor?", "Show me available PLCs", "What sensors do you stock?", "Help me choose an HMI"];
 
@@ -48,6 +49,8 @@ export const ChatWidget = () => {
   const [msgs, setMsgs] = useState([{ role: "assistant", content: "Namaste! I'm **NTC Assist**. Tell me about your application and I'll help you find verified products from the NTC catalogue." }]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [model, setModel] = useState(() => localStorage.getItem("ntc_chat_model") || "claude");
+  const pickModel = (m) => { setModel(m); localStorage.setItem("ntc_chat_model", m); };
   const endRef = useRef(null);
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs, open]);
@@ -60,7 +63,7 @@ export const ChatWidget = () => {
     setBusy(true);
     setMsgs((m) => [...m, { role: "user", content: q }, { role: "assistant", content: "" }]);
     try {
-      const res = await fetch(`${API}/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_id: sessionId(), message: q }) });
+      const res = await fetch(`${API}/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_id: sessionId(), message: q, model }) });
       const reader = res.body.getReader();
       const dec = new TextDecoder();
       let buf = "";
@@ -100,10 +103,13 @@ export const ChatWidget = () => {
             </div>
             <button data-testid="ai-assistant-close-button" onClick={() => setOpen(false)} className="text-slate-400 hover:text-white"><X className="h-5 w-5" /></button>
           </div>
-          <div className="flex gap-1 px-4 pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
+            <div className="flex gap-1">
             {[["chat", "Ask"], ["inquiry", "Send inquiry"]].map(([k, l]) => (
               <button key={k} data-testid={`ai-assistant-tab-${k}`} onClick={() => setTab(k)} className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${tab === k ? "bg-[color:var(--ntc-sky)] text-[#061334]" : "text-slate-300 hover:bg-white/5"}`}>{l}</button>
             ))}
+            </div>
+            {tab === "chat" && <ModelPicker value={model} onChange={pickModel} testid="ai-assistant-model" />}
           </div>
           {tab === "chat" ? (
             <>

@@ -3,6 +3,11 @@ import "@/App.css";
 import { BrowserRouter, Routes, Route, useLocation, Outlet, Link } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/lib/auth";
+import { CustomerProvider } from "@/lib/customer";
+import { AuthCallback } from "@/components/site/AuthCallback";
+import Account, { ResetPassword } from "@/pages/Account";
+import AdminAiStudio from "@/pages/admin/AdminAiStudio";
+import AdminDocuments from "@/pages/admin/AdminDocuments";
 import { SiteProvider } from "@/lib/site";
 import { trackView } from "@/lib/api";
 import { Navbar } from "@/components/site/Navbar";
@@ -56,12 +61,11 @@ const NotFound = () => (
   </div>
 );
 
-function App() {
+function AppRoutes() {
+  const location = useLocation();
+  // Returning from Google sign-in: exchange session_id before normal routing.
+  if (location.hash?.includes("session_id=")) return <AuthCallback />;
   return (
-    <AuthProvider>
-      <SiteProvider>
-        <BrowserRouter>
-          <RouteEffects />
           <Suspense fallback={<div className="min-h-screen" />}>
             <Routes>
               <Route element={<SiteLayout />}>
@@ -74,6 +78,8 @@ function App() {
                 <Route path="/quote" element={<Quote />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/feedback/:token" element={<Feedback />} />
+                <Route path="/account" element={<Account />} />
+                <Route path="/account/reset" element={<ResetPassword />} />
                 <Route path="*" element={<NotFound />} />
               </Route>
               <Route path="/admin/login" element={<AdminLogin />} />
@@ -85,15 +91,29 @@ function App() {
                 <Route path="inquiries" element={<AdminInquiries />} />
                 <Route path="leads" element={<AdminLeads />} />
                 <Route path="feedback" element={<AdminFeedback />} />
+                <Route path="ai-studio" element={<AdminAiStudio />} />
+                <Route path="documents" element={<AdminDocuments />} />
               </Route>
             </Routes>
           </Suspense>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <CustomerProvider>
+      <SiteProvider>
+        <BrowserRouter>
+          <RouteEffects />
+          <AppRoutes />
           <CompareBar />
           <ChatWidget />
           <WhatsAppButton />
           <Toaster theme="dark" position="top-center" richColors />
         </BrowserRouter>
       </SiteProvider>
+      </CustomerProvider>
     </AuthProvider>
   );
 }

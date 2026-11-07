@@ -1,11 +1,47 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, Phone, Mail, Trash2, Star, Copy, Loader2 } from "lucide-react";
+import { Search, Phone, Mail, Trash2, Star, Copy, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { WhatsAppIcon } from "@/components/site/Bits";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { AdminTitle } from "./AdminLayout";
+import { ModelPicker } from "@/components/site/AiTools";
+
+const AiReply = ({ inq }) => {
+  const [model, setModel] = useState("chatgpt");
+  const [tone, setTone] = useState("professional");
+  const [busy, setBusy] = useState(false);
+  const [draft, setDraft] = useState(null);
+  const run = async () => {
+    setBusy(true);
+    try { const { data } = await api.post(`/admin/inquiries/${inq.id}/ai-reply`, { model, tone }); setDraft(data); } catch (e) { toast.error(formatApiError(e)); } finally { setBusy(false); }
+  };
+  const mailto = draft && `mailto:${inq.email}?subject=${encodeURIComponent(draft.subject)}&body=${encodeURIComponent(draft.body)}`;
+  return (
+    <div data-testid="inquiry-ai-reply" className="rounded-xl border border-[#f5821f]/25 bg-[#f5821f]/5 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="flex items-center gap-2 text-sm font-semibold text-white"><Sparkles className="h-4 w-4 text-[#f5a25a]" />AI reply draft</span>
+        <ModelPicker value={model} onChange={setModel} testid="inquiry-ai-model" />
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <select value={tone} onChange={(e) => setTone(e.target.value)} data-testid="inquiry-ai-tone" className="input-dark !w-auto !py-1.5 text-xs"><option value="professional">Professional</option><option value="friendly">Friendly</option><option value="brief">Brief</option></select>
+        <button onClick={run} disabled={busy} data-testid="inquiry-ai-draft-button" className="inline-flex items-center gap-1.5 rounded-full bg-[#f5821f] px-4 py-1.5 text-xs font-bold text-white disabled:opacity-60">{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}{draft ? "Redraft" : "Draft reply"}</button>
+      </div>
+      {draft && (
+        <div className="mt-3 space-y-2">
+          <input data-testid="inquiry-ai-subject" className="input-dark !py-2 text-sm" value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} />
+          <textarea data-testid="inquiry-ai-body" rows={10} className="input-dark text-sm leading-relaxed" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} />
+          <p className="text-[11px] text-amber-300/80">Fill in any [placeholders] like price or delivery time before sending.</p>
+          <div className="flex flex-wrap gap-2">
+            <a href={mailto} data-testid="inquiry-ai-send-email" className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3.5 py-1.5 text-xs text-white"><Mail className="h-3.5 w-3.5" />Open in email</a>
+            <button onClick={() => navigator.clipboard.writeText(`${draft.subject}\n\n${draft.body}`).then(() => toast.success("Reply copied"))} data-testid="inquiry-ai-copy" className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3.5 py-1.5 text-xs text-white"><Copy className="h-3.5 w-3.5" />Copy</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 const STATUSES = ["new", "contacted", "quoted", "won", "lost"];
 const COLORS = { new: "bg-amber-400/15 text-amber-300", contacted: "bg-sky-400/15 text-sky-300", quoted: "bg-violet-400/15 text-violet-300", won: "bg-emerald-400/15 text-emerald-300", lost: "bg-slate-400/15 text-slate-400" };
@@ -65,6 +101,7 @@ const Detail = ({ inq, onUpdated, onClose }) => {
         <a href={`tel:${inq.phone}`} className="inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-2 text-xs text-white"><Phone className="h-4 w-4" />Call</a>
       </div>
       <FeedbackRequest inq={inq} onUpdated={onUpdated} />
+      <AiReply inq={inq} />
       {inq.items?.length > 0 && (
         <div data-testid="inquiry-items">
           <span className="mb-2 block text-xs text-slate-400">Products requested ({inq.items.length})</span>

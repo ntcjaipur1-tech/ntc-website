@@ -29,6 +29,8 @@ from storage import init_storage, put_object, get_object, APP_NAME
 from email_service import send_email, inquiry_email_html, customer_confirmation_html, daily_summary_html
 from whatsapp_service import send_whatsapp_alert
 from feedback import build_feedback_router
+from customer_auth import build_customer_router
+from ai_tools import build_ai_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
@@ -50,6 +52,9 @@ INDEXES = {
     "inquiries": [IndexModel([("ref", ASCENDING)], name="ref", unique=True), IndexModel([("created_at", DESCENDING)], name="created_desc"), IndexModel([("status", ASCENDING)], name="status"),
                   IndexModel([("feedback_token", ASCENDING)], name="feedback_token", unique=True, sparse=True)],
     "feedback": [IndexModel([("token", ASCENDING)], name="token", unique=True), IndexModel([("created_at", DESCENDING)], name="created_desc"), IndexModel([("status", ASCENDING)], name="status")],
+    "customers": [IndexModel([("email", ASCENDING)], name="email", unique=True), IndexModel([("user_id", ASCENDING)], name="user_id", unique=True)],
+    "customer_sessions": [IndexModel([("session_token", ASCENDING)], name="token", unique=True), IndexModel([("expires_at", ASCENDING)], name="ttl", expireAfterSeconds=0)],
+    "password_reset_tokens": [IndexModel([("token", ASCENDING)], name="token", unique=True), IndexModel([("expires_at", ASCENDING)], name="ttl", expireAfterSeconds=0)],
     "files": [IndexModel([("storage_path", ASCENDING)], name="storage_path")],
     "events": [IndexModel([("created_at", DESCENDING)], name="created_desc"), IndexModel([("product_slug", ASCENDING)], name="product_slug")],
     "chat_messages": [IndexModel([("session_id", ASCENDING), ("created_at", ASCENDING)], name="session_created")],
@@ -137,7 +142,7 @@ async def login(body: LoginIn, request: Request, response: Response):
         await db.login_attempts.delete_many({"identifier": ident})
         att = None
     user = await db.users.find_one({"email": email})
-    if not user or not verify_password(body.password, user["password_hash"]):
+    if not user or not user.get("password_hash") or not verify_password(body.password, user["password_hash"]):
         count = (att.get("count", 0) if att else 0) + 1
         upd = {"count": count}
         if count >= 5:
@@ -739,6 +744,7 @@ UPLOAD_RULES = {
     "model": ({"glb", "gltf"}, 50),
     "datasheet": ({"pdf"}, 25),
     "download": ({"pdf", "zip", "dwg", "step", "stp", "xlsx", "docx", "csv", "txt"}, 50),
+    "document": ({"pdf", "zip", "dwg", "step", "stp", "xlsx", "xls", "docx", "doc", "pptx", "csv", "txt", "jpg", "jpeg", "png"}, 50),
 }
 MIME = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp", "pdf": "application/pdf",
         "glb": "model/gltf-binary", "gltf": "model/gltf+json", "zip": "application/zip"}
@@ -856,6 +862,10 @@ async def analytics(user=Depends(get_current_admin)):
 class ChatIn(BaseModel):
     session_id: str = Field(min_length=6, max_length=80)
     message: str = Field(min_length=1, max_length=2000)
+    model: str = Field(default="claude", pattern="^(claude|chatgpt|gemini)$")
+
+
+CHAT_MODELS = {"claude": ("anthropic", "claude-opus-5-5"), "chatgpt": ("openai", "gpt-5.5"), "gemini": ("gemini", "gemini-3.1-pro-preview")}
 
 
 async def catalogue_context(query: str = "") -> str:
@@ -912,7 +922,7 @@ async def chat(body: ChatIn, request: Request):
     await db.chat_messages.insert_one({"id": str(uuid.uuid4()), "session_id": body.session_id, "role": "user", "ip": ip,
                                        "content": body.message, "created_at": now_iso()})
     llm = LlmChat(api_key=os.environ["EMERGENT_LLM_KEY"], session_id=f"{body.session_id}-{uuid.uuid4().hex[:6]}",
-                  system_message=system).with_model("anthropic", "claude-opus-5-5")
+                  system_message=system).with_model(*CHAT_MODELS[body.model])
 
     async def gen():
         parts = []
@@ -1002,6 +1012,8 @@ async def cron_daily_summary(request: Request, bg: BackgroundTasks):
 
 
 api.include_router(build_feedback_router(db, get_current_admin, _cron_accept))
+api.include_router(build_customer_router(db, make_token, set_auth_cookies, hash_password, verify_password, send_email))
+api.include_router(build_ai_router(db, get_current_admin))
 app.include_router(api)
 app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=[o.strip() for o in os.environ["CORS_ORIGINS"].split(",")], allow_methods=["*"], allow_headers=["*"])
 
