@@ -7,6 +7,7 @@ import { Reveal, SectionHeading, WhatsAppIcon } from "@/components/site/Bits";
 import { HeroShowcase } from "@/components/site/HeroShowcase";
 import { BusinessProducts } from "@/components/site/BusinessProducts";
 import { LightingHighlight } from "@/components/site/LightingHighlight";
+import { Testimonials } from "@/components/site/Testimonials";
 import { QuoteForm } from "@/components/site/QuoteForm";
 
 const Categories = ({ cats }) => (
@@ -135,6 +136,7 @@ export default function Home() {
       <About />
       <Industries />
       <Why />
+      <Testimonials />
       <Inquiry />
     </div>
   );

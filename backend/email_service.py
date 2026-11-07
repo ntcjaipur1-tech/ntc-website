@@ -171,6 +171,18 @@ def daily_summary_html(day_label: str, inqs: list, site_url: str) -> str:
             f'</td></tr></table>')
 
 
+def feedback_request_html(inq: dict, url: str) -> str:
+    return (f'<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif">'
+            f'<h2 style="color:#0b2a66;margin:0 0 8px">How was your experience, {escape(inq.get("name", ""))}?</h2>'
+            f'<p style="color:#334155;font-size:14px;margin:0 0 6px">Thank you for your enquiry <b>{escape(inq.get("ref", ""))}</b>'
+            f'{" for " + escape(inq["product"]) if inq.get("product") else ""}.</p>'
+            f'<p style="color:#334155;font-size:14px;margin:0 0 18px">We would really value a minute of your time. Your ratings and suggestions help us serve industries across India better.</p>'
+            f'<p style="margin:0 0 18px"><a href="{escape(url)}" style="background:#f5821f;color:#ffffff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold;font-size:15px">Share your feedback</a></p>'
+            f'<p style="color:#64748b;font-size:12px;margin:0">It takes under a minute. Your feedback is only published on our website if you allow it and after our review.</p>'
+            f'<p style="font-size:12px;color:#94a3b8;margin-top:24px">{escape(os.environ["EMAIL_FROM_NAME"])}, Jaipur</p>'
+            f'</td></tr></table>')
+
+
 def inquiry_email_html(inq: dict) -> str:
     rows = [("Customer", inq.get("name")), ("Company", inq.get("company")), ("Phone", inq.get("phone")),
             ("Email", inq.get("email")), ("Location", inq.get("location")), ("Product", inq.get("product")),

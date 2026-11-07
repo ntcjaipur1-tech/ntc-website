@@ -28,6 +28,7 @@ from pydantic import BaseModel, Field, EmailStr
 from storage import init_storage, put_object, get_object, APP_NAME
 from email_service import send_email, inquiry_email_html, customer_confirmation_html, daily_summary_html
 from whatsapp_service import send_whatsapp_alert
+from feedback import build_feedback_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
@@ -46,7 +47,9 @@ INDEXES = {
         IndexModel([("brand", ASCENDING)], name="brand"),
         IndexModel([("created_at", DESCENDING)], name="created_desc"),
     ],
-    "inquiries": [IndexModel([("ref", ASCENDING)], name="ref", unique=True), IndexModel([("created_at", DESCENDING)], name="created_desc"), IndexModel([("status", ASCENDING)], name="status")],
+    "inquiries": [IndexModel([("ref", ASCENDING)], name="ref", unique=True), IndexModel([("created_at", DESCENDING)], name="created_desc"), IndexModel([("status", ASCENDING)], name="status"),
+                  IndexModel([("feedback_token", ASCENDING)], name="feedback_token", unique=True, sparse=True)],
+    "feedback": [IndexModel([("token", ASCENDING)], name="token", unique=True), IndexModel([("created_at", DESCENDING)], name="created_desc"), IndexModel([("status", ASCENDING)], name="status")],
     "files": [IndexModel([("storage_path", ASCENDING)], name="storage_path")],
     "events": [IndexModel([("created_at", DESCENDING)], name="created_desc"), IndexModel([("product_slug", ASCENDING)], name="product_slug")],
     "chat_messages": [IndexModel([("session_id", ASCENDING), ("created_at", ASCENDING)], name="session_created")],
@@ -590,7 +593,7 @@ async def create_inquiry(body: InquiryIn, bg: BackgroundTasks):
         doc["brand_model"] = doc["brand_model"] or first["brand_model"]
         doc["quantity"] = doc["quantity"] or first["quantity"]
     doc.update({"id": str(uuid.uuid4()), "ref": f"NTC-{datetime.now(timezone.utc):%y%m}-{counter['seq']:04d}",
-                "status": "new", "notes": "", "created_at": now_iso(), "updated_at": now_iso()})
+                "status": "new", "notes": "", "feedback_token": secrets.token_urlsafe(24), "created_at": now_iso(), "updated_at": now_iso()})
     if body.product_slug:
         p = await db.products.find_one({"slug": body.product_slug}, {"_id": 0, "category": 1, "name": 1})
         doc["category"] = p["category"] if p else ""
@@ -600,7 +603,7 @@ async def create_inquiry(body: InquiryIn, bg: BackgroundTasks):
     doc.pop("_id", None)
     await email_owner(doc)
     bg.add_task(notify_customer, doc)
-    return {"id": doc["id"], "ref": doc["ref"], "status": "new"}
+    return {"id": doc["id"], "ref": doc["ref"], "status": "new", "feedback_token": doc["feedback_token"]}
 
 
 # ---------------- Admin ----------------
@@ -997,6 +1000,7 @@ async def cron_daily_summary(request: Request, bg: BackgroundTasks):
     return {"ok": True}
 
 
+api.include_router(build_feedback_router(db, get_current_admin, _cron_accept))
 app.include_router(api)
 app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=[o.strip() for o in os.environ["CORS_ORIGINS"].split(",")], allow_methods=["*"], allow_headers=["*"])
 

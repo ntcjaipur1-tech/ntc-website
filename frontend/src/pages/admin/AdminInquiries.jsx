@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, Phone, Mail, Trash2 } from "lucide-react";
+import { Search, Phone, Mail, Trash2, Star, Copy, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { WhatsAppIcon } from "@/components/site/Bits";
@@ -11,6 +11,40 @@ const STATUSES = ["new", "contacted", "quoted", "won", "lost"];
 const COLORS = { new: "bg-amber-400/15 text-amber-300", contacted: "bg-sky-400/15 text-sky-300", quoted: "bg-violet-400/15 text-violet-300", won: "bg-emerald-400/15 text-emerald-300", lost: "bg-slate-400/15 text-slate-400" };
 const fmt = (d) => new Date(d).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 const waTo = (phone, text) => `https://wa.me/${(phone || "").replace(/\D/g, "").replace(/^0/, "").replace(/^(\d{10})$/, "91$1")}?text=${encodeURIComponent(text)}`;
+
+const FeedbackRequest = ({ inq, onUpdated }) => {
+  const [busy, setBusy] = useState(false);
+  const link = async () => (await api.get(`/admin/inquiries/${inq.id}/feedback-link`)).data.token;
+  const url = (t) => `${window.location.origin}/feedback/${t}`;
+  const viaWa = async () => {
+    const w = window.open("", "_blank");
+    try {
+      const t = await link();
+      w.location.href = waTo(inq.phone, `Hello ${inq.name}, thank you for your enquiry ${inq.ref} with NTC – Nityananda Trading Company. We would love to hear about your experience. It takes less than a minute: ${url(t)}`);
+    } catch (e) { w.close(); toast.error(formatApiError(e)); }
+  };
+  const viaEmail = async () => {
+    setBusy(true);
+    try { await api.post(`/admin/inquiries/${inq.id}/feedback-request`, { origin: window.location.origin }); toast.success(`Feedback request emailed to ${inq.email}`); onUpdated({ ...inq, feedback_requested_at: new Date().toISOString() }); } catch (e) { toast.error(formatApiError(e)); } finally { setBusy(false); }
+  };
+  const copy = async () => { try { await navigator.clipboard.writeText(url(await link())); toast.success("Feedback link copied"); } catch (e) { toast.error(formatApiError(e)); } };
+  const sentAt = inq.feedback_requested_at || (inq.feedback_auto_sent_at !== "sending" && inq.feedback_auto_sent_at);
+  return (
+    <div data-testid="inquiry-feedback-request" className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+      <div className="flex items-center gap-2 text-sm font-semibold text-white"><Star className="h-4 w-4 text-[#f5a623]" />Customer feedback</div>
+      {inq.feedback_at ? <p data-testid="inquiry-feedback-received" className="mt-1.5 text-xs text-emerald-300">Feedback received {fmt(inq.feedback_at)} — see Customer Feedback.</p> : (
+        <>
+          <p className="mt-1.5 text-xs text-slate-400">{sentAt ? `Request sent ${fmt(sentAt)}.` : "No request sent yet. One is emailed automatically 3 days after the enquiry."}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button onClick={viaWa} data-testid="inquiry-feedback-whatsapp" className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-3.5 py-1.5 text-xs font-semibold text-white"><WhatsAppIcon className="h-3.5 w-3.5" />Ask on WhatsApp</button>
+            <button onClick={viaEmail} disabled={busy} data-testid="inquiry-feedback-email" className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3.5 py-1.5 text-xs text-white disabled:opacity-50">{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mail className="h-3.5 w-3.5" />}Email request</button>
+            <button onClick={copy} data-testid="inquiry-feedback-copy" className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3.5 py-1.5 text-xs text-white"><Copy className="h-3.5 w-3.5" />Copy link</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
 
 const Detail = ({ inq, onUpdated, onClose }) => {
   const [notes, setNotes] = useState(inq.notes || "");
@@ -30,6 +64,7 @@ const Detail = ({ inq, onUpdated, onClose }) => {
         <a data-testid="inquiry-email-customer" href={`mailto:${inq.email}?subject=${encodeURIComponent(`NTC quotation ${inq.ref}`)}`} className="inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-2 text-xs text-white"><Mail className="h-4 w-4" />Email</a>
         <a href={`tel:${inq.phone}`} className="inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-2 text-xs text-white"><Phone className="h-4 w-4" />Call</a>
       </div>
+      <FeedbackRequest inq={inq} onUpdated={onUpdated} />
       {inq.items?.length > 0 && (
         <div data-testid="inquiry-items">
           <span className="mb-2 block text-xs text-slate-400">Products requested ({inq.items.length})</span>

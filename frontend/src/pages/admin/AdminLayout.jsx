@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate, NavLink, Outlet, Link } from "react-router-dom";
-import { LayoutDashboard, Package, Tags, Inbox, Users, LogOut, Loader2, Menu, ExternalLink, GalleryHorizontal } from "lucide-react";
+import { LayoutDashboard, Package, Tags, Inbox, Users, LogOut, Loader2, Menu, ExternalLink, GalleryHorizontal, Star } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { Logo } from "@/components/site/Logo";
 
@@ -11,6 +11,7 @@ const NAV = [
   { to: "/admin/catalog", label: "Categories & Brands", icon: Tags },
   { to: "/admin/inquiries", label: "Quotations", icon: Inbox },
   { to: "/admin/leads", label: "Customer Leads", icon: Users },
+  { to: "/admin/feedback", label: "Customer Feedback", icon: Star },
 ];
 
 export default function AdminLayout() {

@@ -25,6 +25,8 @@ import AdminShowcase from "@/pages/admin/AdminShowcase";
 import AdminCatalog from "@/pages/admin/AdminCatalog";
 import AdminInquiries from "@/pages/admin/AdminInquiries";
 import AdminLeads from "@/pages/admin/AdminLeads";
+import AdminFeedback from "@/pages/admin/AdminFeedback";
+import Feedback from "@/pages/Feedback";
 
 const ProductDetail = lazy(() => import("@/pages/ProductDetail"));
 
@@ -71,6 +73,7 @@ function App() {
                 <Route path="/industries" element={<Industries />} />
                 <Route path="/quote" element={<Quote />} />
                 <Route path="/contact" element={<Contact />} />
+                <Route path="/feedback/:token" element={<Feedback />} />
                 <Route path="*" element={<NotFound />} />
               </Route>
               <Route path="/admin/login" element={<AdminLogin />} />
@@ -81,6 +84,7 @@ function App() {
                 <Route path="catalog" element={<AdminCatalog />} />
                 <Route path="inquiries" element={<AdminInquiries />} />
                 <Route path="leads" element={<AdminLeads />} />
+                <Route path="feedback" element={<AdminFeedback />} />
               </Route>
             </Routes>
           </Suspense>

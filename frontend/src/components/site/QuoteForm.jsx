@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Loader2, Send } from "lucide-react";
+import { Link } from "react-router-dom";
+import { CheckCircle2, Loader2, Send, Star } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiError, waLink } from "@/lib/api";
 import { useSite } from "@/lib/site";
@@ -66,6 +67,12 @@ export const QuoteForm = ({ product, compact = false, source = "quote_form", tes
           <a href={waLink(text)} target="_blank" rel="noreferrer" data-testid={`${testPrefix}-success-whatsapp`} className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1fbe5b] transition-colors"><WhatsAppIcon className="h-4 w-4" />Follow up on WhatsApp</a>
           <button data-testid={`${testPrefix}-new-button`} onClick={() => { setDone(null); setF({ ...EMPTY }); setItems([emptyItem()]); }} className="btn-ghost !py-2.5">New request</button>
         </div>
+        {done.feedback_token && (
+          <div data-testid={`${testPrefix}-feedback-invite`} className="mt-5 flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between">
+            <span className="flex items-center gap-2 text-sm text-slate-300"><Star className="h-4 w-4 shrink-0 fill-[#f5a623] text-[#f5a623]" />How was your enquiry experience? Optional, takes 1 minute.</span>
+            <Link to={`/feedback/${done.feedback_token}`} data-testid={`${testPrefix}-feedback-link`} className="shrink-0 text-sm font-semibold text-[#f5a25a] hover:underline">Rate your experience →</Link>
+          </div>
+        )}
       </div>
     );
   }

@@ -7,6 +7,14 @@ crons:
     endpoint: "{{BASE_URL}}/api/cron/daily-summary"
     method: POST
     enabled: true
+  - name: feedback-requests
+    description: "Emails a feedback link to customers 3 days after their enquiry (once), daily at 11:00 AM IST"
+    cron: "0 11 * * *"
+    timezone: "Asia/Kolkata"
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    endpoint: "{{BASE_URL}}/api/cron/feedback-requests"
+    method: POST
+    enabled: true
   - name: owner-email-retry
     description: "Resends any quote alert emails to the owner that failed to send, every 15 minutes"
     cron: "*/15 * * * *"
