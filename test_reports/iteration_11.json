@@ -1,0 +1,51 @@
+{
+  "summary": "Iteration 11: tested customer accounts (Google sign-in redirect, email/password register, login, sign-out, forgot/reset password, lockout), the seeded Google customer, the chat model picker, the admin AI tools (product copy, reply draft, image studio), the document library, and regression on homepage, mega menu, product page, feedback page, quote API and 390px overflow. Backend: 27/27 new pytest tests passed. Frontend: all requested flows work end to end. Bugs found: (1) quote form is not prefilled when /quote is loaded directly; (2) the password-reset message stays visible after switching back to login; (3) won/lost status labels are missing on /account; (4) security: login lockout and chat rate limit can be bypassed with a forged X-Forwarded-For header, and password sign-up does not verify the email, so anyone can register a customer's email and see that customer's enquiries.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "/api/customer/register + /api/customer/inquiries", "issue": "Password sign-up never verifies the email. /customer/inquiries returns every enquiry whose email matches the account (case-insensitive). Anyone can register a customer's email, as long as no account exists for it yet, and read their enquiries: name, products, quantities, message and feedback_token. The same gap allows account pre-hijacking: when the real owner later signs in with Google, google_session reuses the existing user_id, so the attacker's password keeps working.", "priority": "HIGH"},
+      {"endpoint": "/api/customer/login", "issue": "Lockout key is the first value of the X-Forwarded-For header plus the email. The client controls that header. Reproduced: 7 wrong passwords, each with a different X-Forwarded-For value, all returned 401 and never 429, so the 5-attempt lockout can be bypassed. Use the proxy-appended (last) value or the real client IP, and also count failures per email.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "/api/chat", "issue": "Rate limit matches session_id OR the first X-Forwarded-For value. Both come from the client, so rotating them bypasses the 15 msgs/10 min limit and lets anyone burn LLM credits."},
+      {"endpoint": "/api/customer/forgot-password", "issue": "No rate limit, so it can be used to send unlimited emails to any registered address."},
+      {"endpoint": "/api/customer/logout", "issue": "Deletes the session only when it comes from the cookie. A session sent via the X-Customer-Session header is never invalidated."},
+      {"endpoint": "/api/files/{path} (document library)", "issue": "Library files are served publicly with no auth. Paths are UUIDs, but a leaked link exposes internal price lists. Consider an admin-only download for kind=document."},
+      {"endpoint": "/api/customer/reset-password", "issue": "A token doc without expires_at causes a TypeError (500), because None < datetime. Edge case only."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "QuoteForm", "issue": "Prefill only works on client-side navigation (e.g. Account > New quote). Loading /quote directly while signed in leaves name and email empty, because useState is initialised before useCustomer has loaded the customer (customer is null at mount). Fill the fields in a useEffect when customer arrives, without overwriting anything the user typed.", "selector": "[data-testid=quote-name-input], [data-testid=quote-email-input]", "priority": "MEDIUM"},
+      {"component": "Account PasswordForms", "issue": "The forgot-password success message stays visible after switching back to the login form (msg is not cleared on mode change).", "selector": "[data-testid=account-forgot-message]", "priority": "LOW"},
+      {"component": "Account InquiryCard STATUS map", "issue": "Uses the keys new/contacted/quoted/closed, but the backend statuses are new/contacted/quoted/won/lost. Won/lost enquiries show the raw text in a grey badge.", "selector": "[data-testid^=account-inquiry-status-]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/account profile card at 390px", "issues": ["The name wraps onto two lines and the email is cut to 'ntcjaipur...' because the New quote button shares the row. Consider stacking the buttons below the name and email on mobile."]},
+      {"screen": "Admin AI reply draft", "issues": ["The ChatGPT draft had no [placeholders] for price or delivery. That is acceptable, since no prices were invented, but the hint 'Fill in any [placeholders]' may confuse staff when none are present."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter11_auth_ai_docs.py", "/app/test_reports/pytest/iter11.xml"],
+  "action_items": [
+    "Require email verification (or a magic-link or OTP proof) before password accounts can see /customer/inquiries, or link enquiries only to verified emails. Block pre-hijacking of an email that is later used with Google.",
+    "Fix the X-Forwarded-For trust in customer login lockout and chat rate limiting (use the proxy-appended/last value, and add a per-email failure counter).",
+    "QuoteForm: prefill name and email when the customer loads after mount.",
+    "Account: clear the forgot message on mode switch; add won/lost to the STATUS map.",
+    "Optional: rate-limit forgot-password; make customer logout also handle the X-Customer-Session header; consider auth on document-library file downloads."
+  ],
+  "critical_code_review_comments": [
+    "customer_auth.ident(): x-forwarded-for.split(',')[0] is the client-supplied value, so it is spoofable.",
+    "customer_inquiries matches by email regex with no ownership proof for password accounts.",
+    "QuoteForm useState initial value depends on async context (stale init).",
+    "ai_tools.gen_image: the base64 image is decoded before checking its size, and there is no per-admin daily cap. Fine for admin-only use.",
+    "server.py is 1037 lines and should be split into routers (>700-line guideline)."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter11_auth_ai_docs.py"],
+  "success_rate": {"backend": "100% (27/27 new tests; the older test_ntc_api has 1 stale failure on the seed slug mfm384, not a regression)", "frontend": "~92% (all flows work; 3 minor UI bugs)"},
+  "test_credentials": "Admin admin@ntcjaipur.com / NTC@Admin2026 works. Seeded customer cookie customer_session=test_session_cust01 works. Customer test.pw.user@example.com / Secret#123 was not modified.",
+  "seed_data_creation": "Created and then deleted: TEST customers test.t1*@example.com with their sessions, reset tokens and login_attempts; one TEST banner AI image (deleted via UI); one TEST document (deleted via UI, file now 404); chat_messages for TEST_t1_* sessions. Left for the main agent: user_testcust01, TEST-ACC-1, test.pw.user, the existing industry AI image, and a few chat_messages from the widget's browser session.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "AI calls used: 3 chat (gemini, claude via API; chatgpt via UI), 1 product copy (gemini, not saved), 1 reply draft (chatgpt), 1 banner image (about 20s, 1376x768). Run the iter11 tests with -n 1; they share module state. test_ntc_api.py needs REACT_APP_BACKEND_URL exported. 333 products have no photo, so the product preset dropdown is populated. Retest: QuoteForm direct-load prefill, the XFF lockout bypass (curl with a varying X-Forwarded-For), and the email-verification gate on inquiries.",
+  "rca of the issue": "Quote prefill: QuoteForm does useState({...EMPTY, name: customer?.name}) once at mount. On a full page load CustomerProvider's /customer/me has not resolved yet (customer === null), so the initial state is empty and never updated. Lockout bypass: ident() trusts the leftmost X-Forwarded-For entry, which comes from the client; the ingress appends the real IP after it."
+}

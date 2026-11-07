@@ -5,7 +5,7 @@ import { Toaster } from "sonner";
 import { AuthProvider } from "@/lib/auth";
 import { CustomerProvider } from "@/lib/customer";
 import { AuthCallback } from "@/components/site/AuthCallback";
-import Account, { ResetPassword } from "@/pages/Account";
+import Account, { ResetPassword, VerifyEmail } from "@/pages/Account";
 import AdminAiStudio from "@/pages/admin/AdminAiStudio";
 import AdminDocuments from "@/pages/admin/AdminDocuments";
 import { SiteProvider } from "@/lib/site";
@@ -80,6 +80,7 @@ function AppRoutes() {
                 <Route path="/feedback/:token" element={<Feedback />} />
                 <Route path="/account" element={<Account />} />
                 <Route path="/account/reset" element={<ResetPassword />} />
+                <Route path="/account/verify" element={<VerifyEmail />} />
                 <Route path="*" element={<NotFound />} />
               </Route>
               <Route path="/admin/login" element={<AdminLogin />} />

@@ -55,6 +55,7 @@ INDEXES = {
     "customers": [IndexModel([("email", ASCENDING)], name="email", unique=True), IndexModel([("user_id", ASCENDING)], name="user_id", unique=True)],
     "customer_sessions": [IndexModel([("session_token", ASCENDING)], name="token", unique=True), IndexModel([("expires_at", ASCENDING)], name="ttl", expireAfterSeconds=0)],
     "password_reset_tokens": [IndexModel([("token", ASCENDING)], name="token", unique=True), IndexModel([("expires_at", ASCENDING)], name="ttl", expireAfterSeconds=0)],
+    "email_verify_tokens": [IndexModel([("token", ASCENDING)], name="token", unique=True), IndexModel([("expires_at", ASCENDING)], name="ttl", expireAfterSeconds=0)],
     "files": [IndexModel([("storage_path", ASCENDING)], name="storage_path")],
     "events": [IndexModel([("created_at", DESCENDING)], name="created_desc"), IndexModel([("product_slug", ASCENDING)], name="product_slug")],
     "chat_messages": [IndexModel([("session_id", ASCENDING), ("created_at", ASCENDING)], name="session_created")],
@@ -133,7 +134,7 @@ class LoginIn(BaseModel):
 @api.post("/auth/login")
 async def login(body: LoginIn, request: Request, response: Response):
     email = body.email.lower()
-    fwd = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    fwd = request.headers.get("x-forwarded-for", "").split(",")[-1].strip()
     ident = f"{fwd or (request.client.host if request.client else 'x')}:{email}"
     att = await db.login_attempts.find_one({"identifier": ident})
     if att and att.get("locked_until"):
@@ -527,10 +528,12 @@ FILE_CACHE.mkdir(exist_ok=True)
 
 
 @api.get("/files/{path:path}")
-async def serve_file(path: str):
+async def serve_file(path: str, request: Request):
     rec = await db.files.find_one({"storage_path": path, "is_deleted": False}, {"_id": 0})
     if not rec:
         raise HTTPException(404, "File not found")
+    if rec.get("kind") == "document":
+        await get_current_admin(request)
     cache = FILE_CACHE / re.sub(r"[^A-Za-z0-9._-]", "_", path)
     if cache.exists():
         data, ctype = await asyncio.to_thread(cache.read_bytes), rec.get("content_type")
@@ -911,7 +914,7 @@ async def chat(body: ChatIn, request: Request):
     from emergentintegrations.llm.chat import LlmChat, UserMessage, TextDelta, StreamDone
 
     since = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat()
-    ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "")
+    ip = request.headers.get("x-forwarded-for", "").split(",")[-1].strip() or (request.client.host if request.client else "")
     if await db.chat_messages.count_documents({"role": "user", "created_at": {"$gte": since}, "$or": [{"session_id": body.session_id}, {"ip": ip}]}) >= 15:
         raise HTTPException(429, "Too many messages. Please wait a few minutes or WhatsApp us at +91 96940 95993.")
     history = await db.chat_messages.find({"session_id": body.session_id}, {"_id": 0}).sort("created_at", 1).to_list(40)

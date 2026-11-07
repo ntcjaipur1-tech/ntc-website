@@ -32,7 +32,7 @@ const AiReply = ({ inq }) => {
         <div className="mt-3 space-y-2">
           <input data-testid="inquiry-ai-subject" className="input-dark !py-2 text-sm" value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} />
           <textarea data-testid="inquiry-ai-body" rows={10} className="input-dark text-sm leading-relaxed" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} />
-          <p className="text-[11px] text-amber-300/80">Fill in any [placeholders] like price or delivery time before sending.</p>
+          <p className="text-[11px] text-amber-300/80">Check the draft and fill in prices, delivery times or any [placeholders] before sending.</p>
           <div className="flex flex-wrap gap-2">
             <a href={mailto} data-testid="inquiry-ai-send-email" className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3.5 py-1.5 text-xs text-white"><Mail className="h-3.5 w-3.5" />Open in email</a>
             <button onClick={() => navigator.clipboard.writeText(`${draft.subject}\n\n${draft.body}`).then(() => toast.success("Reply copied"))} data-testid="inquiry-ai-copy" className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3.5 py-1.5 text-xs text-white"><Copy className="h-3.5 w-3.5" />Copy</button>

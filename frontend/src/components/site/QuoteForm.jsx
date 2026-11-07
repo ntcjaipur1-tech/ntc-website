@@ -21,6 +21,9 @@ export const QuoteForm = ({ product, compact = false, source = "quote_form", tes
   const { basket, removeFromBasket, clearBasket } = useSite();
   const { customer } = useCustomer();
   const [f, setF] = useState({ ...EMPTY, name: customer?.name || "", email: customer?.email || "" });
+  useEffect(() => {
+    if (customer) setF((x) => ({ ...x, name: x.name || customer.name || "", email: x.email || customer.email || "" }));
+  }, [customer]);
   const initItems = () => {
     const rows = basket.map((b) => ({ ...emptyItem(), product: b.name, product_slug: b.slug, brand_model: b.brand_model, quantity: b.quantity || "1", image: b.image, fromBasket: true }));
     if (product && !rows.some((r) => r.product_slug === product.slug)) rows.unshift({ ...emptyItem(), product: product.name, product_slug: product.slug, brand_model: [product.brand_name, product.model].filter(Boolean).join(" / "), quantity: "1", image: product.images?.[0] || "" });
