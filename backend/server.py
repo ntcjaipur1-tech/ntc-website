@@ -796,6 +796,7 @@ async def delete_inquiry(iid: str, user=Depends(get_current_admin)):
     r = await db.inquiries.delete_one({"id": iid})
     if not r.deleted_count:
         raise HTTPException(404, "Inquiry not found")
+    await db.feedback.delete_many({"inquiry_id": iid})
     return {"ok": True}
 
 

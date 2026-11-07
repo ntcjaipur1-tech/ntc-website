@@ -57,7 +57,7 @@ export const Testimonials = () => {
             <span><Stars value={avg} /><span className="block text-xs text-slate-400">from {list.length} verified review{list.length > 1 ? "s" : ""}</span></span>
           </div>
         </div>
-        <div className="relative mt-12 min-h-[300px]">
+        <div className="relative mt-12">
           <AnimatePresence mode="wait">
             <motion.div key={`${page}-${per}`} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} transition={{ duration: 0.45, ease: "easeOut" }}
               drag={pages > 1 ? "x" : false} dragConstraints={{ left: 0, right: 0 }} onDragEnd={(_, i) => { if (i.offset.x < -60) go(1); else if (i.offset.x > 60) go(-1); }}

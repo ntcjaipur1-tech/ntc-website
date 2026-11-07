@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, X, Trash2, Download, ShieldCheck, Lock, Loader2, MessageSquareText } from "lucide-react";
+import { Check, X, Trash2, Download, ShieldCheck, Lock, Loader2, MessageSquareText, CalendarDays } from "lucide-react";
+import { format } from "date-fns";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { Stars } from "@/components/site/StarRating";
@@ -9,6 +12,21 @@ import { AdminTitle } from "./AdminLayout";
 const STATUS_CLS = { pending: "bg-amber-400/15 text-amber-300", approved: "bg-emerald-400/15 text-emerald-300", rejected: "bg-slate-400/15 text-slate-400" };
 const fmt = (d) => new Date(d).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 const EMPTY = { status: "", rating: "", product: "", date_from: "", date_to: "" };
+const iso = (d) => format(d, "yyyy-MM-dd");
+
+const DateFilter = ({ value, onChange, label, testid }) => (
+  <Popover>
+    <PopoverTrigger asChild>
+      <button type="button" data-testid={testid} className="input-dark flex items-center justify-between text-left">
+        <span className={value ? "text-white" : "text-slate-500"}>{value ? format(new Date(`${value}T00:00`), "dd MMM yyyy") : label}</span>
+        {value ? <X className="h-4 w-4 text-slate-400 hover:text-white" onClick={(e) => { e.stopPropagation(); onChange(""); }} /> : <CalendarDays className="h-4 w-4 text-slate-500" />}
+      </button>
+    </PopoverTrigger>
+    <PopoverContent className="w-auto p-0" align="start">
+      <Calendar mode="single" selected={value ? new Date(`${value}T00:00`) : undefined} onSelect={(d) => onChange(d ? iso(d) : "")} disabled={{ after: new Date() }} initialFocus />
+    </PopoverContent>
+  </Popover>
+);
 
 const StatCard = ({ label, value, testid, stars }) => (
   <div data-testid={testid} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
@@ -97,8 +115,8 @@ export default function AdminFeedback() {
         <select data-testid="feedback-filter-status" value={flt.status} onChange={set("status")} className="input-dark"><option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>
         <select data-testid="feedback-filter-rating" value={flt.rating} onChange={set("rating")} className="input-dark"><option value="">All ratings</option>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} star{n > 1 ? "s" : ""}</option>)}</select>
         <input data-testid="feedback-filter-product" value={flt.product} onChange={set("product")} placeholder="Product" className="input-dark lg:col-span-2" />
-        <input data-testid="feedback-filter-from" type="date" value={flt.date_from} onChange={set("date_from")} className="input-dark" aria-label="From date" />
-        <input data-testid="feedback-filter-to" type="date" value={flt.date_to} onChange={set("date_to")} className="input-dark" aria-label="To date" />
+        <DateFilter testid="feedback-filter-from" label="From date" value={flt.date_from} onChange={(v) => setFlt({ ...flt, date_from: v })} />
+        <DateFilter testid="feedback-filter-to" label="To date" value={flt.date_to} onChange={(v) => setFlt({ ...flt, date_to: v })} />
       </div>
       {Object.keys(params).length > 0 && <button onClick={() => setFlt(EMPTY)} data-testid="feedback-filter-clear" className="mt-3 text-xs text-[color:var(--ntc-sky)] hover:underline">Clear filters</button>}
       <div className="mt-6 space-y-4">

@@ -1,0 +1,44 @@
+{
+  "summary": "Tested the customer feedback & review system end to end, backend and frontend. Backend: 28 of 29 pytest checks pass (public feedback GET/POST, 404/409/422, honeypot 400, more than 2 links 400, testimonials hide email/phone/token, admin 401 guards, filters, approve without consent 400, invalid status 400, approve/reject toggles the homepage, CSV export header, feedback-link, feedback-request 400/404, cron 401/202/duplicate). Frontend: the quote form success card shows the feedback invite and link; the /feedback/<token> page prefills fields and shows the ref and the 'Verified enquiry' badge; missing ratings show a toast and nothing is submitted; the thank-you card shows; reloading shows 'Feedback already received'; an invalid token shows the invalid card. Homepage carousel: hidden when there are no approved reviews, shown after approval. Desktop: 3 cards per page, 2 dots, prev/next and dots work, average 4.3. Mobile 390px: 1 card, 4 dots, no horizontal overflow. Admin Customer Feedback: stats, all 5 filters, clear filters, approve disabled without consent, approve shows the review on the homepage, unpublish removes it, delete asks for confirmation (dismiss keeps the row, accept deletes it), CSV downloads. Admin inquiry sheet: WhatsApp request opens wa.me -> api.whatsapp.com for phone 919876543210 with the /feedback/ link; Copy link works and creates a token for an inquiry that had none; Email request works ('Request sent' shown); 'Feedback received' shows for NTC-2611-0045. Regression: hero slider, nav, category bar, product listing and detail pages all load. Real emails used: 1 enquiry via the UI (NTC-2611-0046) and 1 feedback-request email. All other test inquiries were inserted directly into Mongo, so they sent no email.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/admin/feedback and /api/admin/feedback-export", "issue": "An invalid date_to (e.g. 'not-a-date') returns 500, because datetime.fromisoformat raises ValueError in _query. It should return 400/422. Fix: validate the date with a regex or catch ValueError."},
+      {"endpoint": "DELETE /api/admin/feedback/{id}", "issue": "Deleting feedback leaves inquiry.feedback_at set. Result: the admin sheet still says 'Feedback received', feedback-request returns 400 'already given feedback', and feedback-link returns submitted:true. Meanwhile the public /feedback/<token> returns submitted:false, so the customer can submit again. Pick one behaviour: either $unset feedback_at on delete, or block resubmission."},
+      {"endpoint": "DELETE /api/admin/inquiries/{id}", "issue": "Deleting an inquiry does not delete its feedback docs. An approved review would stay public as an orphan with no inquiry behind it."},
+      {"endpoint": "POST /api/cron/feedback-requests", "issue": "The TEST skip regex '^TEST' is case-sensitive, so the inquiry 'Test Enquiry (NTC website check)' (NTC-2611-0034) would get an auto email once it is 3-10 days old. It goes to ntcjaipur1@gmail.com, so the risk is low. Consider a case-insensitive match."},
+      {"endpoint": "GET /api/admin/feedback", "issue": "Stats are always global and ignore the active filters. This is acceptable, but the admin may expect the averages to follow the filters."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "StarInput in Feedback.jsx aspect cards (Product quality / Response time / Customer support)", "issue": "On desktop (sm:grid-cols-3 inside max-w-2xl) the rating word label ('Very good', 'Excellent', 'Good') with min-w-[72px] overflows each card and overlaps the next card's stars. Fix: on small StarInput, wrap the label (flex-wrap) or put it below the stars, or drop min-w for non-big. Mobile (1 column) is fine.", "selector": "[data-testid^=feedback-quality-], [data-testid^=feedback-response-]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Homepage testimonials", "issues": ["The carousel area uses min-h-[300px] while cards are about 165px tall, so there is a large empty gap between the cards and the prev/next controls on desktop."]},
+      {"screen": "Admin Customer Feedback filters", "issues": ["From/To use the browser's native date picker (mm/dd/yyyy) instead of the shadcn Calendar/Popover."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_feedback.py", "/app/backend/tests/fb_seed.py", "/app/backend/tests/conftest_fb.py", "/app/test_reports/pytest/feedback_results.xml"],
+  "action_items": [
+    "Fix StarInput label overflow in the 3-column aspect ratings on /feedback/<token> (desktop)",
+    "Return 400 for invalid date_from/date_to in /api/admin/feedback and /api/admin/feedback-export instead of 500",
+    "Keep feedback delete and inquiry.feedback_at in sync (unset feedback_at on delete, or block resubmission)",
+    "Optionally cascade-delete feedback when an inquiry is deleted",
+    "Optionally make the cron TEST-name skip case-insensitive"
+  ],
+  "critical_code_review_comments": [
+    "feedback.py _query: datetime.fromisoformat(date_to) is unguarded, which causes the 500",
+    "Date filters compare UTC ISO strings, so feedback submitted 00:00-05:30 IST falls on the previous day when filtering by date",
+    "AdminFeedback export uses a.click() on a detached anchor and revokes the URL right away. It works in Chromium (verified) but may fail in Safari; consider a setTimeout before revokeObjectURL",
+    "Honeypot, link limit, unique token index (duplicate 409) and the consent check on approve are all correct. Testimonials projection excludes email/phone/token (verified)"
+  ],
+  "updated_files": ["/app/backend/tests/test_feedback.py", "/app/backend/tests/fb_seed.py", "/app/backend/tests/conftest_fb.py"],
+  "success_rate": {"backend": "97% (28/29)", "frontend": "95% (all flows work; 1 layout bug)"},
+  "test_credentials": "admin@ntcjaipur.com / NTC@Admin2026 (from /app/memory/test_credentials.md), WEBHOOK_CRON_SECRET from backend/.env",
+  "seed_data_creation": "5 TEST inquiries (TEST-FB-0..4) plus TEST-FB-REQ were inserted directly into Mongo to avoid emails, NTC-2611-0046 was created via the UI, and the feedback docs were created via the API. ALL were deleted at the end, along with the main agent's NTC-2611-0045 and its feedback. Final state: 0 feedback, testimonials [], homepage section hidden; the real inquiries 0023/0024/0025/0034/0036 are kept. A few cron_runs docs with TEST-<uuid> ids remain (harmless).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "To rerun the API tests: cd /app/backend/tests && python fb_seed.py seed && cd .. && python -m pytest tests/test_feedback.py -n 0 ; then python tests/fb_seed.py cleanup. Serial mode (-n 0) is required because the tests are order-dependent. Inquiry creation through /api/inquiries sends real owner and customer emails, so prefer fb_seed.py. The cron is only safe while no non-TEST inquiry is 3-10 days old."
+}

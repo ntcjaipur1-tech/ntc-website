@@ -121,10 +121,16 @@ def build_feedback_router(db, get_current_admin, cron_accept):
             q["status"] = status
         if date_from or date_to:
             q["created_at"] = {}
-            if date_from:
-                q["created_at"]["$gte"] = date_from
-            if date_to:
-                q["created_at"]["$lt"] = (datetime.fromisoformat(date_to) + timedelta(days=1)).date().isoformat()
+            for d in (date_from, date_to):
+                if d and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d):
+                    raise HTTPException(400, "Dates must be YYYY-MM-DD")
+            try:
+                if date_from:
+                    q["created_at"]["$gte"] = datetime.fromisoformat(date_from).date().isoformat()
+                if date_to:
+                    q["created_at"]["$lt"] = (datetime.fromisoformat(date_to) + timedelta(days=1)).date().isoformat()
+            except ValueError:
+                raise HTTPException(400, "Invalid date")
         return q
 
     @r.get("/admin/feedback")
@@ -132,7 +138,7 @@ def build_feedback_router(db, get_current_admin, cron_accept):
                              date_to: Optional[str] = None, status: Optional[str] = None, user=Depends(get_current_admin)):
         q = _query(rating, product, date_from, date_to, status)
         items = await db.feedback.find(q, {"_id": 0, "token": 0}).sort("created_at", -1).to_list(2000)
-        stats = await db.feedback.aggregate([{"$group": {"_id": None, "n": {"$sum": 1}, "overall": {"$avg": "$overall"}, "quality": {"$avg": "$quality"},
+        stats = await db.feedback.aggregate([{"$match": q}, {"$group": {"_id": None, "n": {"$sum": 1}, "overall": {"$avg": "$overall"}, "quality": {"$avg": "$quality"},
                                                           "response": {"$avg": "$response"}, "support": {"$avg": "$support"},
                                                           "pending": {"$sum": {"$cond": [{"$eq": ["$status", "pending"]}, 1, 0]}},
                                                           "approved": {"$sum": {"$cond": [{"$eq": ["$status", "approved"]}, 1, 0]}}}}]).to_list(1)
@@ -154,9 +160,10 @@ def build_feedback_router(db, get_current_admin, cron_accept):
 
     @r.delete("/admin/feedback/{fid}")
     async def delete_feedback(fid: str, user=Depends(get_current_admin)):
-        res = await db.feedback.delete_one({"id": fid})
-        if not res.deleted_count:
+        fb = await db.feedback.find_one_and_delete({"id": fid}, {"_id": 0, "inquiry_id": 1})
+        if not fb:
             raise HTTPException(404, "Not found")
+        await db.inquiries.update_one({"id": fb.get("inquiry_id")}, {"$unset": {"feedback_at": ""}})
         return {"ok": True}
 
     @r.get("/admin/feedback-export")
@@ -194,7 +201,7 @@ def build_feedback_router(db, get_current_admin, cron_accept):
     async def auto_requests(origin: str):
         now = datetime.now(timezone.utc)
         q = {"created_at": {"$lte": (now - timedelta(days=3)).isoformat(), "$gte": (now - timedelta(days=10)).isoformat()},
-             "feedback_auto_sent_at": {"$exists": False}, "feedback_at": {"$exists": False}, "name": {"$not": re.compile("^TEST")}}
+             "feedback_auto_sent_at": {"$exists": False}, "feedback_at": {"$exists": False}, "name": {"$not": re.compile("^test", re.I)}}
         async for inq in db.inquiries.find(q, {"_id": 0}).limit(100):
             await db.inquiries.update_one({"id": inq["id"]}, {"$set": {"feedback_auto_sent_at": "sending"}})
             if not await email_request(inq, origin, "feedback_auto_sent_at"):

@@ -13,7 +13,7 @@ export const StarInput = ({ value, onChange, testid, big }) => {
   const [hover, setHover] = useState(0);
   const shown = hover || value;
   return (
-    <div className="flex items-center gap-3" onMouseLeave={() => setHover(0)}>
+    <div className={`flex ${big ? "items-center gap-3" : "flex-col items-start gap-1"}`} onMouseLeave={() => setHover(0)}>
       <div role="radiogroup" className="flex gap-1">
         {[1, 2, 3, 4, 5].map((n) => (
           <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${n} star${n > 1 ? "s" : ""}`} data-testid={`${testid}-${n}`}
@@ -22,7 +22,7 @@ export const StarInput = ({ value, onChange, testid, big }) => {
           </button>
         ))}
       </div>
-      <span className="min-w-[72px] text-sm text-slate-300">{WORDS[shown]}</span>
+      <span className={`${big ? "min-w-[72px] text-sm" : "h-4 text-xs"} text-slate-300`}>{WORDS[shown]}</span>
     </div>
   );
 };
