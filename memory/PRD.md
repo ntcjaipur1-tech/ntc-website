@@ -63,3 +63,8 @@ Premium industrial automation website + B2B platform for NTC, Jaipur: dark navy/
 - P2: AI CRM insights, purchase history per customer, sales analytics by category/brand, multi-language (Hindi)
 - (Jun 2026) Customer accounts: Emergent Google sign-in (customer_auth.py; /account page, navbar Sign in, AuthCallback via useLocation hash) + email/password register/login/forgot/reset for customers (same customers/customer_sessions). Google login with ntcjaipur1@gmail.com → admin JWT; password admin login kept. /account lists the customer's enquiries (by email) with status + feedback link; quote form prefilled.
 - (Jun 2026) AI tools (ai_tools.py): chat assistant model picker Claude (claude-opus-5-5) / ChatGPT (gpt-5.5) / Gemini (gemini-3.1-pro-preview); admin "Write description with AI" in ProductEditor (POST /api/admin/ai/product-copy); AI reply drafts in inquiry sheet (POST /api/admin/inquiries/{id}/ai-reply); AI Image Studio /admin/ai-studio (Nano Banana gemini-3.1-flash-image-preview; banner/industry/product presets; product images only applied on admin click, marks ai_image); Document Library /admin/documents (upload kind "document", db.documents).
+
+## 2026-12-05 Customer auth security hardening (iteration 12 backend tests: pass)
+- Email verification gate for password accounts (403 on inquiries until verified, resend 3/hr), Google pre-hijack guard, last-XFF IP lockout + per-email lockout, reset-token cap 3/hr, header logout, admin-only document files.
+- Account page: no inquiries call for unverified users; full email shown on mobile.
+- Backlog: admin login per-email lock, TTL for failed-login counters, atomic reset-token use.

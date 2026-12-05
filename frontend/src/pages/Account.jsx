@@ -125,7 +125,7 @@ const InquiryCard = ({ q }) => {
 
 export default function Account() {
   const { customer, signOut } = useCustomer();
-  const { data: rows, isLoading, error } = useQuery({ queryKey: ["my-inquiries", customer?.user_id, customer?.email_verified], queryFn: () => api.get("/customer/inquiries").then((r) => r.data), enabled: !!customer, retry: false });
+  const { data: rows, isLoading, error } = useQuery({ queryKey: ["my-inquiries", customer?.user_id, customer?.email_verified], queryFn: () => api.get("/customer/inquiries").then((r) => r.data), enabled: !!customer && customer.email_verified !== false, retry: false });
   const needsVerify = customer && customer.email_verified === false;
   const resend = async () => { try { await api.post("/customer/resend-verification", { origin: window.location.origin }); toast.success(`Confirmation email sent to ${customer.email}`); } catch (e) { toast.error(formatApiError(e)); } };
   let body;
@@ -135,7 +135,7 @@ export default function Account() {
     <div className="mx-auto max-w-4xl">
       <div data-testid="account-profile" className="flex flex-wrap items-center gap-4 rounded-3xl border border-white/10 bg-white/[0.04] p-6">
         {customer.picture ? <img src={customer.picture} alt="" referrerPolicy="no-referrer" className="h-14 w-14 rounded-full" /> : <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#1e5bd8] text-xl font-bold text-white">{customer.name?.[0]}</span>}
-        <div className="min-w-0 flex-1 basis-[calc(100%-4.5rem)] sm:basis-auto"><div data-testid="account-name" className="text-lg font-semibold text-white">{customer.name}</div><div data-testid="account-email" className="truncate text-sm text-slate-400">{customer.email}</div></div>
+        <div className="min-w-0 flex-1 basis-[calc(100%-4.5rem)] sm:basis-auto"><div data-testid="account-name" className="text-lg font-semibold text-white">{customer.name}</div><div data-testid="account-email" className="break-all text-sm text-slate-400">{customer.email}</div></div>
         <div className="flex w-full gap-2 sm:w-auto">
         <Link to="/quote" data-testid="account-new-quote" className="btn-primary !py-2.5"><Send className="h-4 w-4" />New quote</Link>
         <button onClick={signOut} data-testid="account-signout" className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2.5 text-sm text-slate-200 hover:border-white/40"><LogOut className="h-4 w-4" />Sign out</button>
